@@ -23,6 +23,12 @@ secure browser interface.
 
 ---
 
+## 📸 Screenshots
+
+### Dashboard
+
+![Dashboard](screenshots/dashboard.png)
+
 ## 🖥️ Prerequisites
 
 | Requirement | Version | Check command |
