@@ -26,8 +26,31 @@ secure browser interface.
 ## 📸 Screenshots
 
 ### Dashboard
-
 ![Dashboard](screenshots/dashboard.png)
+
+### Rules Management
+![Rules](screenshots/rules.png)
+
+### UFW Logs
+![Logs](screenshots/logs.png)
+
+### Analytics
+![Analytics](screenshots/analytics.png)
+
+### Backup & Restore
+![Backup](screenshots/backup.png)
+
+### Reports
+![Reports](screenshots/reports.png)
+
+### Settings
+![Settings](screenshots/settings.png)
+
+### Attack Map
+![Attack Map](screenshots/attackmap.png)
+
+### AI Threat Detection
+![AI Threat](screenshots/ai-threat.png)
 
 ## 🖥️ Prerequisites
 
