@@ -1,0 +1,84 @@
+{
+  "name": "UFW Sentinel",
+  "short_name": "Sentinel",
+  "description": "Linux Firewall Management Dashboard",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#0d1117",
+  "theme_color": "#0d2e6e",
+  "orientation": "portrait-primary",
+  "icons": [
+    {
+      "src": "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🛡️</text></svg>",
+      "sizes": "192x192",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ],
+  "categories": ["security", "utilities"],
+  "screenshots": [],
+  "shortcuts": [
+    {
+      "name": "Dashboard",
+      "url": "/",
+      "description": "Open firewall dashboard"
+    },
+    {
+      "name": "UFW Logs",
+      "url": "/?tab=logs",
+      "description": "View firewall logs"
+    }
+  ]
+}
+{
+  "name": "UFW Sentinel",
+  "short_name": "Sentinel",
+  "description": "Linux Firewall Management Dashboard",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#0d1117",
+  "theme_color": "#0d2e6e",
+  "orientation": "any",
+  "icons": [
+    {
+      "src": "/static/icons/icon-72.png",
+      "sizes": "72x72",
+      "type": "image/png"
+    },
+    {
+      "src": "/static/icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/static/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ],
+  "screenshots": [
+    {
+      "src": "/static/screenshots/dashboard.png",
+      "sizes": "1280x720",
+      "type": "image/png",
+      "form_factor": "wide",
+      "label": "Dashboard"
+    },
+    {
+      "src": "/static/screenshots/mobile.png",
+      "sizes": "390x844",
+      "type": "image/png",
+      "form_factor": "narrow",
+      "label": "Mobile View"
+    }
+  ],
+  "shortcuts": [
+    { "name": "Dashboard", "url": "/",         "description": "Firewall status" },
+    { "name": "Logs",      "url": "/?tab=logs","description": "View UFW logs"   },
+    { "name": "Threats",   "url": "/?tab=threats","description": "AI threats"   }
+  ],
+  "categories": ["security", "utilities", "productivity"],
+  "prefer_related_applications": false
+}

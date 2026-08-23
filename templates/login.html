@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>UFW Sentinel — Login</title>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#0d1117;--panel:#161b22;--panel2:#1e2530;
+  --border:#30363d;--text:#e6edf3;--muted:#8b949e;--dim:#484f58;
+  --green:#00e676;--red:#ff5252;
+}
+body{font-family:'Inter',system-ui,sans-serif;background:var(--bg);
+     color:var(--text);min-height:100vh;display:flex;
+     align-items:center;justify-content:center;}
+body::before{content:'';position:fixed;inset:0;
+  background-image:linear-gradient(rgba(0,230,118,.03) 1px,transparent 1px),
+    linear-gradient(90deg,rgba(0,230,118,.03) 1px,transparent 1px);
+  background-size:40px 40px;pointer-events:none;}
+.wrap{width:100%;max-width:400px;padding:24px;position:relative;z-index:1;}
+.dots{display:flex;gap:6px;margin-bottom:20px;justify-content:center}
+.dot{width:12px;height:12px;border-radius:50%}
+.dot.r{background:#ff5f57}.dot.y{background:#febc2e}.dot.g{background:#28c840}
+.logo{text-align:center;margin-bottom:28px}
+.logo-icon{font-size:44px;display:block;margin-bottom:8px}
+.logo-title{font-size:20px;font-weight:700}
+.logo-title span{color:var(--green)}
+.logo-sub{font-size:12px;font-family:monospace;color:var(--dim);margin-top:4px}
+.card{background:var(--panel);border:1px solid var(--border);border-radius:12px;padding:28px}
+.field{display:flex;flex-direction:column;gap:6px;margin-bottom:16px}
+.field label{font-size:11px;font-family:monospace;color:var(--muted);
+             text-transform:uppercase;letter-spacing:.08em}
+.field input{background:var(--panel2);border:1px solid var(--border);
+             border-radius:8px;padding:11px 14px;color:var(--text);
+             font-size:14px;outline:none;transition:border-color .15s}
+.field input:focus{border-color:rgba(0,230,118,.5)}
+.login-btn{width:100%;padding:12px;background:rgba(0,230,118,.12);
+           border:1px solid rgba(0,230,118,.4);border-radius:8px;
+           color:var(--green);font-size:14px;font-weight:600;
+           font-family:monospace;cursor:pointer;transition:all .15s}
+.login-btn:hover{background:rgba(0,230,118,.22)}
+.error-box{background:rgba(255,82,82,.08);border:1px solid rgba(255,82,82,.35);
+           border-radius:8px;padding:10px 14px;font-size:12px;
+           font-family:monospace;color:var(--red);margin-bottom:14px;display:none}
+.error-box.show{display:block}
+.footer-hint{text-align:center;font-size:11px;font-family:monospace;
+             color:var(--dim);margin-top:18px}
+.pulse{display:inline-block;width:7px;height:7px;border-radius:50%;
+       background:var(--green);animation:pulse 2s infinite;vertical-align:middle;margin-right:4px}
+@keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(0,230,118,.5)}50%{box-shadow:0 0 0 5px rgba(0,230,118,0)}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="dots">
+    <div class="dot r"></div><div class="dot y"></div><div class="dot g"></div>
+  </div>
+  <div class="logo">
+    <span class="logo-icon">🛡️</span>
+    <div class="logo-title">UFW <span>Sentinel</span></div>
+    <div class="logo-sub">Linux Firewall Management Dashboard</div>
+  </div>
+  <div class="card">
+    <div class="error-box" id="errorBox"></div>
+    <div class="field">
+      <label>Username</label>
+      <input type="text" id="username" placeholder="admin" autocomplete="username">
+    </div>
+    <div class="field">
+      <label>Password</label>
+      <input type="password" id="password" placeholder="••••••••" autocomplete="current-password">
+    </div>
+    <button class="login-btn" onclick="doLogin()">▶ Sign In</button>
+  </div>
+  <div class="footer-hint"><span class="pulse"></span>root@sentinel — secure access only</div>
+</div>
+
+<!-- Add after the login card div -->
+<div class="card" id="otpCard" style="display:none;margin-top:16px">
+  <div style="font-size:13px;font-weight:600;color:var(--text);margin-bottom:16px;text-align:center">
+    🔐 Two-Factor Authentication
+  </div>
+  <div style="font-size:12px;color:var(--muted);text-align:center;margin-bottom:16px;font-family:monospace">
+    Enter the 6-digit code from your authenticator app
+  </div>
+  <div class="field">
+    <label>OTP Code</label>
+    <input type="text" id="otpCode" placeholder="000000"
+           maxlength="6" style="text-align:center;font-size:24px;
+                                letter-spacing:0.5em;font-family:monospace"
+           oninput="if(this.value.length===6) verify2FA()">
+  </div>
+  <button class="login-btn" onclick="verify2FA()">✅ Verify</button>
+  <div id="otpMsg" style="margin-top:10px;font-size:12px;
+                           font-family:monospace;text-align:center"></div>
+</div>
+
+<script>
+document.addEventListener('keydown', e => { if(e.key==='Enter') doLogin(); });
+async function doLogin(){
+  const username = document.getElementById('username').value.trim();
+  const password = document.getElementById('password').value;
+  const errBox   = document.getElementById('errorBox');
+  errBox.classList.remove('show');
+  if(!username||!password){
+    errBox.textContent='Please enter username and password.';
+    errBox.classList.add('show'); return;
+  }
+  try{
+    const res  = await fetch('/api/login',{method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({username,password})});
+    const data = await res.json();
+    if(data.success){
+      localStorage.setItem('csrf_token', data.csrf_token||'');
+      window.location.href='/';
+    } else {
+      errBox.textContent=data.message||'Invalid credentials.';
+      errBox.classList.add('show');
+      document.getElementById('password').value='';
+    }
+  }catch(e){
+    errBox.textContent='Cannot reach server. Is Flask running?';
+    errBox.classList.add('show');
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,1691 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>UFW Sentinel — Dashboard</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+<!-- PWA -->
+<link rel="manifest" href="/static/manifest.json">
+<meta name="theme-color" content="#0d2e6e">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="UFW Sentinel">
+</head>
+<body>
+
+<header class="topbar">
+  <div class="tb-dots">
+    <div class="tb-dot r"></div>
+    <div class="tb-dot y"></div>
+    <div class="tb-dot g"></div>
+  </div>
+  <div class="tb-title">UFW Sentinel — Linux Firewall Manager</div>
+  <div class="tb-right">
+    <span id="currentUser" style="font-size:11px;font-family:monospace;color:var(--muted)"></span>
+    <div class="fw-badge" id="fwBadge">
+      <div class="pulse-dot" id="pulseDot"></div>
+      <span id="fwBadgeText">ACTIVE</span>
+   <button class="theme-toggle" id="themeToggleBtn"
+     onclick="toggleTheme()" title="Toggle dark/light theme">
+     ☀️
+   </button>
+ </div>
+  
+   <button class="btn" onclick="requestNotificationPermission()"
+      style="font-size:11px;padding:5px 10px" title="Enable desktop notifications">
+      🔔 Notify
+    </button>
+    <button class="btn" onclick="enablePushNotifications()"
+  style="font-size:11px;padding:5px 10px" title="Enable push notifications">
+  📱 Install App
+</button>
+
+    <button class="btn" onclick="logout()" style="padding:5px 12px;font-size:12px">Logout</button>
+  </div>
+</header>
+
+<div class="wrapper">
+  <aside class="sidebar">
+    <div class="sb-section-label">Navigation</div>
+    <button class="sb-item active" onclick="showTab('dashboard',this)">🛡️ Dashboard</button>
+    <button class="sb-item" onclick="showTab('rules',this)">📋 Rules <span class="sb-count" id="sbRuleCount">0</span></button>
+    <button class="sb-item" onclick="showTab('chains',this)">🔗 Chains</button>
+    <button class="sb-item" onclick="showTab('logs',this)">📄 UFW Logs</button>
+    <button class="sb-item" onclick="showTab('analytics',this)">📊 Analytics</button>
+    <button class="sb-item" onclick="showTab('backup',this)">💾 Backup</button>
+    <button class="sb-item" onclick="showTab('reports',this)">📑 Reports</button>
+    <button class="sb-item" onclick="showTab('settings',this)">
+        ⚙️ Account Settings
+        <span class="sb-count" id="sbUserCount">0</span>
+    </button>
+    <button class="sb-item" onclick="showTab('ai',this)">
+        🤖 AI Attack Summary
+    </button>
+    <button class="sb-item" onclick="showTab('live',this)">
+        📡 Live Monitor
+    </button>
+   <button class="sb-item" onclick="showTab('servers',this)">
+      🖥️   Multi-Server
+   </button>
+   <button class="sb-item" onclick="showTab('map',this)">
+      🗺️ Attack Map
+   </button>
+   <button class="sb-item" onclick="showTab('threats',this)">
+      🛡️ AI Threat Detection
+   </button>
+   <button class="sb-item" onclick="showTab('chat',this)">
+      🤖 AI Assistant
+   </button>
+   <button class="sb-item" onclick="showTab('health',this)">
+      💯 Health Score
+   </button>
+   <button class="sb-item" onclick="showTab('scan',this)">
+      🔌 Network Scanner
+   </button>
+   <button class="sb-item" onclick="showTab('weeklysummary',this)">
+  📝 AI Weekly Summary
+</button>
+   <button class="sb-item" onclick="showTab('secrecs',this)">
+  💡 Security Recs
+</button>
+<button class="sb-item" onclick="showTab('simulate',this)">
+  🧪 Simulate Rule
+</button>
+<button class="sb-item" onclick="showTab('intrusion',this)">
+  🚨 Intrusion Detection
+</button>
+<button class="sb-item" onclick="showTab('livestats',this)">
+  📡 Live Dashboard
+</button>
+<button class="sb-item" onclick="showTab('multiserverdash',this)">
+  🌐 Server Dashboard
+</button>
+<button class="sb-item" onclick="showTab('wslive',this)">
+  🔴 Live Stream (WS)
+</button>
+<button class="sb-item" onclick="showTab('mlanomal',this)">
+  🤖 ML Anomaly
+</button>
+
+
+    <div class="sb-divider"></div>
+<div class="sb-section-label">App Profiles</div>
+
+<button class="sb-item" onclick="loadProfile('OpenSSH',[
+  {port:'22',proto:'tcp',action:'limit',from:'any',dir:'in'}
+])">🔑 OpenSSH</button>
+
+<button class="sb-item" onclick="loadProfile('Nginx',[
+  {port:'80', proto:'tcp',action:'allow',from:'any',dir:'in'},
+  {port:'443',proto:'tcp',action:'allow',from:'any',dir:'in'}
+])">⚡ Nginx</button>
+
+<button class="sb-item" onclick="loadProfile('Apache',[
+  {port:'80', proto:'tcp',action:'allow',from:'any',dir:'in'},
+  {port:'443',proto:'tcp',action:'allow',from:'any',dir:'in'}
+])">🌐 Apache</button>
+
+<button class="sb-item" onclick="loadProfile('MySQL — Secure',[
+  {port:'3306',proto:'tcp',action:'deny',from:'any',dir:'in'}
+])">🗄️ MySQL</button>
+
+<button class="sb-item" onclick="loadProfile('PostgreSQL — Secure',[
+  {port:'5432',proto:'tcp',action:'deny',from:'any',dir:'in'}
+])">🐘 PostgreSQL</button>
+
+<button class="sb-item" onclick="loadProfile('Block Telnet + FTP',[
+  {port:'23',proto:'tcp',action:'deny',from:'any',dir:'in'},
+  {port:'21',proto:'tcp',action:'deny',from:'any',dir:'in'}
+])">🚫 Block Insecure</button>
+
+<button class="sb-item" onclick="loadProfile('Web Server (Full)',[
+  {port:'22', proto:'tcp',action:'limit',from:'any',dir:'in'},
+  {port:'80', proto:'tcp',action:'allow',from:'any',dir:'in'},
+  {port:'443',proto:'tcp',action:'allow',from:'any',dir:'in'},
+  {port:'23', proto:'tcp',action:'deny', from:'any',dir:'in'},
+  {port:'21', proto:'tcp',action:'deny', from:'any',dir:'in'}
+])">🖥️ Web Server</button>
+
+    <div class="sb-divider"></div>
+    <div class="sb-section-label">System</div>
+    <div class="sb-sys">kernel: 6.8.0<br>ufw: v0.36.2<br>host: sentinel-01</div>
+  </aside>
+
+  <main class="content">
+
+    <!-- DASHBOARD TAB -->
+    <section class="tab-page active" id="tab-dashboard">
+      <div class="page-header">
+        <div>
+          <div class="page-title">🛡️ Firewall Overview</div>
+          <div class="breadcrumb">root@sentinel:~# <em>ufw status verbose</em></div>
+        </div>
+        <div class="btn-row">
+          <div class="toggle-wrap">
+            <span class="toggle-label">Firewall</span>
+            <label class="switch">
+              <input type="checkbox" id="fwSwitch" checked onchange="toggleFirewall(this)">
+              <span class="slider"></span>
+            </label>
+            <span class="toggle-label" id="switchLabel" style="color:var(--green)">ON</span>
+          </div>
+          <button class="btn" onclick="refreshStatus()">⟳ Refresh</button>
+        </div>
+      </div>
+      <div class="stats-grid">
+        <div class="stat-card green"><div class="stat-emoji">🛡️</div>
+          <div class="stat-value green" id="cardState">ACTIVE</div>
+          <div class="stat-label">Firewall State</div></div>
+        <div class="stat-card blue"><div class="stat-emoji">📋</div>
+          <div class="stat-value blue" id="cardRules">0</div>
+          <div class="stat-label">Total Rules</div></div>
+        <div class="stat-card amber"><div class="stat-emoji">🚦</div>
+          <div class="stat-value amber" id="cardPolicy">DENY</div>
+          <div class="stat-label">Default Incoming</div></div>
+        <div class="stat-card red"><div class="stat-emoji">📡</div>
+          <div class="stat-value" style="color:var(--muted);font-size:15px" id="cardLogging">LOW</div>
+          <div class="stat-label">Logging Level</div></div>
+      </div>
+      <div class="panels">
+        <div class="panel full">
+          <div class="panel-head">
+            <div class="panel-head-title">📋 Active Rules</div>
+            <div style="display:flex;gap:8px;align-items:center">
+              <span class="panel-tag" id="dashRuleTag">0 rules</span>
+              <button class="btn green" onclick="showTab('rules',document.querySelectorAll('.sb-item')[1])">+ Add Rule</button>
+            </div>
+          </div>
+          <table class="rules-table">
+            <thead><tr><th>#</th><th>Port</th><th>Protocol</th><th>Action</th><th>Source</th><th>Direction</th><th></th></tr></thead>
+            <tbody id="dashRulesBody"><tr class="empty-row"><td colspan="7">No rules yet.</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- RULES TAB -->
+    <section class="tab-page" id="tab-rules">
+      <div class="page-header">
+        <div><div class="page-title">📋 Manage Rules</div>
+          <div class="breadcrumb">root@sentinel:~# <em>ufw status numbered</em></div></div>
+      </div>
+      <div class="panels">
+        <div class="panel">
+          <div class="panel-head"><div class="panel-head-title">➕ Add New Rule</div></div>
+          <div class="form-body">
+            <div class="form-grid">
+              <div class="form-group"><label>Action</label>
+                <select id="f_action"><option value="allow">allow</option><option value="deny">deny</option><option value="reject">reject</option><option value="limit">limit</option></select></div>
+              <div class="form-group"><label>Direction</label>
+                <select id="f_dir"><option value="in">incoming</option><option value="out">outgoing</option></select></div>
+              <div class="form-group"><label>Port / Range</label>
+                <input type="text" id="f_port" placeholder="22 or 1000:2000"></div>
+              <div class="form-group"><label>Protocol</label>
+                <select id="f_proto"><option value="tcp">tcp</option><option value="udp">udp</option><option value="any">any</option></select></div>
+              <div class="form-group full"><label>From — Source IP / CIDR</label>
+                <input type="text" id="f_from" placeholder="any or 192.168.1.0/24"></div>
+            </div>
+            <button class="submit-btn" onclick="addRule()">▶ Apply Rule</button>
+            <div class="hint-text">Examples: Allow SSH → allow / in / 22 / tcp / any<br>Limit SSH → limit / in / 22 / tcp / any</div>
+          </div>
+        </div>
+        <div class="panel">
+          <div class="panel-head"><div class="panel-head-title">🔢 Numbered Rules</div>
+            <span class="panel-tag" id="rulesTag">0 rules</span></div>
+          <table class="rules-table">
+            <thead><tr><th>#</th><th>Port</th><th>Proto</th><th>Action</th><th>From</th><th></th></tr></thead>
+            <tbody id="numberedRulesBody"><tr class="empty-row"><td colspan="6">No rules.</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- CHAINS TAB -->
+    <section class="tab-page" id="tab-chains">
+      <div class="page-header">
+        <div><div class="page-title">🔗 iptables Chains</div>
+          <div class="breadcrumb">root@sentinel:~# <em>iptables -L -v</em></div></div>
+      </div>
+      <div class="chain-section">
+        <div class="chain-flow">
+          <div class="chain-node"><div class="chain-box packet">NETWORK<br>PACKET</div><div class="chain-node-label">ingress</div></div>
+          <div class="chain-arrow">→</div>
+          <div class="chain-node"><div class="chain-box input">INPUT</div><div class="chain-node-label">host-bound</div><div class="chain-policy drop">DROP</div></div>
+          <div class="chain-arrow">→</div>
+          <div class="chain-node"><div class="chain-box forward">FORWARD</div><div class="chain-node-label">routed</div><div class="chain-policy drop">DROP</div></div>
+          <div class="chain-arrow">→</div>
+          <div class="chain-node"><div class="chain-box output">OUTPUT</div><div class="chain-node-label">outgoing</div><div class="chain-policy accept">ACCEPT</div></div>
+          <div class="chain-arrow">→</div>
+          <div class="chain-node"><div class="chain-box packet">EGRESS</div><div class="chain-node-label">out</div></div>
+        </div>
+        <div class="chain-tables">
+          <div class="panel">
+            <div class="panel-head"><div class="panel-head-title">⛓️ UFW Chains</div></div>
+            <table class="rules-table"><thead><tr><th>Chain</th><th>Policy</th><th>Pkts</th></tr></thead>
+            <tbody>
+              <tr><td style="color:var(--blue)">ufw-before-input</td><td><span class="tag tag-allow">ACCEPT</span></td><td>12,847</td></tr>
+              <tr><td style="color:var(--blue)">ufw-after-input</td><td><span class="tag tag-deny">DROP</span></td><td>234</td></tr>
+              <tr><td style="color:var(--blue)">ufw-before-output</td><td><span class="tag tag-allow">ACCEPT</span></td><td>11,920</td></tr>
+              <tr><td style="color:var(--blue)">ufw-reject-input</td><td><span class="tag tag-deny">REJECT</span></td><td>56</td></tr>
+            </tbody></table>
+          </div>
+          <div class="panel">
+            <div class="panel-head"><div class="panel-head-title">🌐 Interfaces</div></div>
+            <table class="rules-table"><thead><tr><th>Interface</th><th>Direction</th><th>Status</th></tr></thead>
+            <tbody>
+              <tr><td>eth0</td><td>IN+OUT</td><td><span class="tag tag-allow">FILTERED</span></td></tr>
+              <tr><td>lo</td><td>LOOPBACK</td><td><span class="tag tag-allow">ALLOW</span></td></tr>
+              <tr><td>docker0</td><td>FORWARD</td><td><span class="tag tag-limit">MANAGED</span></td></tr>
+            </tbody></table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- UFW LOGS TAB -->
+<section class="tab-page" id="tab-logs">
+  <div class="page-header">
+    <div>
+      <div class="page-title">📄 UFW Log Reader</div>
+      <div class="breadcrumb">root@sentinel:~# <em>tail -f /var/log/ufw.log</em></div>
+    </div>
+    <div class="btn-row">
+      <select id="autoRefreshSelect" onchange="setAutoRefresh()"
+        style="background:var(--panel2);border:1px solid var(--border);
+               color:var(--text);border-radius:6px;padding:7px 10px;
+               font-size:12px;font-family:var(--mono)">
+        <option value="0">Auto-Refresh: Off</option>
+        <option value="5000">Every 5s</option>
+        <option value="10000">Every 10s</option>
+        <option value="30000">Every 30s</option>
+      </select>
+      <button class="btn green" onclick="exportLogCSV()">⬇ CSV</button>
+      <button class="btn green" onclick="exportLogPDF()">⬇ PDF</button>
+      <button class="btn" onclick="loadUFWLogs()">⟳ Refresh</button>
+    </div>
+  </div>
+
+  <!-- STATS CARDS -->
+  <div class="stats-grid" style="padding:14px 24px 0">
+    <div class="stat-card blue">
+      <div class="stat-emoji">📡</div>
+      <div class="stat-value blue" id="ls_total">0</div>
+      <div class="stat-label">Total Logs</div>
+    </div>
+    <div class="stat-card red">
+      <div class="stat-emoji">🚫</div>
+      <div class="stat-value red" id="ls_block">0</div>
+      <div class="stat-label">Blocked</div>
+    </div>
+    <div class="stat-card green">
+      <div class="stat-emoji">✅</div>
+      <div class="stat-value green" id="ls_allow">0</div>
+      <div class="stat-label">Allowed</div>
+    </div>
+    <div class="stat-card amber">
+      <div class="stat-emoji">⚠️</div>
+      <div class="stat-value amber" id="ls_limit">0</div>
+      <div class="stat-label">Limited</div>
+    </div>
+  </div>
+
+  <!-- SEARCH & FILTER TOOLBAR -->
+  <div style="padding:14px 24px 0;display:flex;gap:10px;flex-wrap:wrap;align-items:center">
+    <input id="logSearch" type="text"
+      placeholder="🔍 Search IP, port, protocol..."
+      style="background:var(--panel2);border:1px solid var(--border);
+             border-radius:6px;padding:8px 12px;color:var(--text);
+             font-size:12px;font-family:var(--mono);width:240px;outline:none"
+      oninput="loadUFWLogs()">
+
+    <select id="actionFilter" onchange="loadUFWLogs()"
+      style="background:var(--panel2);border:1px solid var(--border);
+             color:var(--text);border-radius:6px;padding:8px 10px;
+             font-size:12px;font-family:var(--mono)">
+      <option value="">All Actions</option>
+      <option value="BLOCK">BLOCK</option>
+      <option value="ALLOW">ALLOW</option>
+      <option value="LIMIT">LIMIT</option>
+    </select>
+
+    <select id="protoFilter" onchange="loadUFWLogs()"
+      style="background:var(--panel2);border:1px solid var(--border);
+             color:var(--text);border-radius:6px;padding:8px 10px;
+             font-size:12px;font-family:var(--mono)">
+      <option value="">All Protocols</option>
+      <option value="TCP">TCP</option>
+      <option value="UDP">UDP</option>
+    </select>
+   
+    <!-- Port Category Quick Filter -->
+<select id="portCategoryFilter" onchange="applyPortCategory()"
+  style="background:var(--panel2);border:1px solid var(--border);
+         color:var(--text);border-radius:6px;padding:8px 10px;
+         font-size:12px;font-family:var(--mono)">
+  <option value="">All Ports</option>
+  <option value="22">🔑 SSH (22)</option>
+  <option value="80">🌐 HTTP (80)</option>
+  <option value="443">🔒 HTTPS (443)</option>
+  <option value="53">📡 DNS (53)</option>
+  <option value="21">📁 FTP (21)</option>
+  <option value="25">📧 SMTP (25)</option>
+  <option value="3306">🗄️ MySQL (3306)</option>
+  <option value="5432">🐘 PostgreSQL (5432)</option>
+  <option value="3389">🖥️ RDP (3389)</option>
+  <option value="23">📺 Telnet (23)</option>
+</select>
+
+    <select id="ipVersionFilter" onchange="loadUFWLogs()"
+      style="background:var(--panel2);border:1px solid var(--border);
+             color:var(--text);border-radius:6px;padding:8px 10px;
+             font-size:12px;font-family:var(--mono)">
+      <option value="">IPv4 + IPv6</option>
+      <option value="ipv4">IPv4 Only</option>
+      <option value="ipv6">IPv6 Only</option>
+    </select>
+
+    <input id="dateStart" type="date"
+      style="background:var(--panel2);border:1px solid var(--border);
+             color:var(--text);border-radius:6px;padding:8px 10px;
+             font-size:12px;font-family:var(--mono)"
+      onchange="loadUFWLogs()">
+    <span style="color:var(--dim);font-size:12px">to</span>
+    <input id="dateEnd" type="date"
+      style="background:var(--panel2);border:1px solid var(--border);
+             color:var(--text);border-radius:6px;padding:8px 10px;
+             font-size:12px;font-family:var(--mono)"
+      onchange="loadUFWLogs()">
+
+    <button class="btn" onclick="clearLogFilters()">✕ Clear</button>
+  </div>
+
+  <!-- SAVED QUICK FILTERS -->
+  <div style="padding:10px 24px 0;display:flex;gap:8px;flex-wrap:wrap">
+    <span style="font-size:11px;color:var(--dim);font-family:var(--mono);line-height:2">Quick:</span>
+    <button class="btn" style="padding:4px 10px;font-size:11px" onclick="quickFilter('SSH Attempts','22','BLOCK','')">🔑 SSH Attacks</button>
+    <button class="btn" style="padding:4px 10px;font-size:11px" onclick="quickFilter('DNS Queries','53','','UDP')">📡 DNS</button>
+    <button class="btn" style="padding:4px 10px;font-size:11px" onclick="quickFilter('HTTP','80','','TCP')">🌐 HTTP</button>
+    <button class="btn" style="padding:4px 10px;font-size:11px" onclick="quickFilter('Today Blocks','','BLOCK','')">🚫 Today Blocks</button>
+    <button class="btn" style="padding:4px 10px;font-size:11px" onclick="setIPVersion('ipv6')">🔷 IPv6</button>
+  </div>
+
+  <div class="panels" style="padding-top:14px">
+    <!-- LOG TABLE -->
+    <div class="panel full">
+      <div class="panel-head">
+        <div class="panel-head-title">📄 /var/log/ufw.log</div>
+        <div style="display:flex;align-items:center;gap:10px">
+          <span style="font-size:10px;font-family:var(--mono);color:var(--muted)" id="logCount">0 entries</span>
+          <div class="pulse-dot" id="logRefreshDot" style="width:6px;height:6px;animation:none;background:var(--dim)"></div>
+        </div>
+      </div>
+      <div style="overflow-x:auto">
+        <table class="rules-table" id="ufwLogTable">
+          <thead>
+            <tr>
+              <th>Time</th>
+              <th>Action</th>
+              <th>Source IP</th>
+              <th>Dest IP</th>
+              <th>Proto</th>
+              <th>Port</th>
+              <th>SPT</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody id="ufwLogBody">
+            <tr class="empty-row"><td colspan="8">Click Refresh to load logs.</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <!-- PAGINATION -->
+      <div id="logPagination"
+        style="display:flex;justify-content:center;align-items:center;
+               gap:8px;padding:12px;border-top:1px solid var(--border)">
+      </div>
+    </div>
+
+    <!-- TOP BLOCKED IPs CHART -->
+    <div class="panel">
+      <div class="panel-head"><div class="panel-head-title">🔴 Top Blocked IPs</div></div>
+      <div style="padding:14px"><canvas id="chartTopIPs" height="220"></canvas></div>
+    </div>
+
+    <!-- TOP PORTS CHART -->
+    <div class="panel">
+      <div class="panel-head"><div class="panel-head-title">🔌 Top Blocked Ports</div></div>
+      <div style="padding:14px"><canvas id="chartTopPorts" height="220"></canvas></div>
+    </div>
+
+    <!-- TIMELINE CHART -->
+    <div class="panel full">
+      <div class="panel-head"><div class="panel-head-title">📅 Blocked Traffic Timeline (per hour)</div></div>
+      <div style="padding:14px"><canvas id="chartTimeline" height="100"></canvas></div>
+    </div>
+  </div>
+</section>
+
+<!-- LOG DETAIL MODAL -->
+<div id="logModal"
+  style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.7);
+         z-index:500;align-items:center;justify-content:center">
+  <div style="background:var(--panel);border:1px solid var(--border);
+               border-radius:12px;padding:24px;max-width:700px;width:90%;
+               max-height:80vh;overflow-y:auto;position:relative">
+    <button onclick="closeModal()"
+      style="position:absolute;top:12px;right:16px;background:none;
+             border:none;color:var(--muted);font-size:20px;cursor:pointer">✕</button>
+    <div style="font-size:14px;font-weight:600;color:var(--text);margin-bottom:16px">
+      📋 Log Entry Details
+    </div>
+    <div id="logModalContent"></div>
+  </div>
+</div>
+
+    <!-- ANALYTICS TAB -->
+    <section class="tab-page" id="tab-analytics">
+      <div class="page-header">
+        <div><div class="page-title">📊 Analytics</div></div>
+        <button class="btn green" onclick="loadAnalytics()">⟳ Refresh</button>
+      </div>
+      <div class="stats-grid">
+        <div class="stat-card red"><div class="stat-emoji">🚫</div>
+          <div class="stat-value red" id="logStatBlock">0</div><div class="stat-label">Blocked</div></div>
+        <div class="stat-card green"><div class="stat-emoji">✅</div>
+          <div class="stat-value green" id="logStatAllow">0</div><div class="stat-label">Allowed</div></div>
+        <div class="stat-card amber"><div class="stat-emoji">⚠️</div>
+          <div class="stat-value amber" id="logStatLimit">0</div><div class="stat-label">Limited</div></div>
+        <div class="stat-card blue"><div class="stat-emoji">📡</div>
+          <div class="stat-value blue" id="logStatTotal">0</div><div class="stat-label">Total Events</div></div>
+      </div>
+      <div class="panels">
+        <div class="panel"><div class="panel-head"><div class="panel-head-title">📅 Daily Actions</div></div>
+          <div style="padding:16px"><canvas id="chartDaily" height="200"></canvas></div></div>
+        <div class="panel"><div class="panel-head"><div class="panel-head-title">🍩 Action Breakdown</div></div>
+          <div style="padding:16px"><canvas id="chartBreakdown" height="200"></canvas></div></div>
+        <div class="panel"><div class="panel-head"><div class="panel-head-title">📡 Protocol Split</div></div>
+          <div style="padding:16px"><canvas id="chartProto" height="200"></canvas></div></div>
+        <div class="panel"><div class="panel-head"><div class="panel-head-title">🔴 Top Blocked IPs</div></div>
+          <table class="rules-table"><thead><tr><th>IP</th><th>Count</th><th></th></tr></thead>
+          <tbody id="topBlockedBody"><tr class="empty-row"><td colspan="3">No data</td></tr></tbody></table></div>
+      </div>
+      <div class="panel full" style="margin-top:14px">
+  <div class="panel-head">
+    <div class="panel-head-title">💡 Auto Rule Suggestions — One-Click Block</div>
+    <button class="btn" onclick="loadRuleSuggestions()" style="font-size:12px;padding:5px 10px">⟳ Refresh</button>
+  </div>
+  <div id="suggestionsArea">
+    <div style="text-align:center;padding:30px;color:var(--dim);font-family:var(--mono)">
+      Click Refresh to see IPs recommended for blocking
+    </div>
+  </div>
+</div>
+    </section>
+
+    <!-- BACKUP TAB -->
+    <section class="tab-page" id="tab-backup">
+      <div class="page-header">
+        <div><div class="page-title">💾 Backup &amp; Restore</div></div>
+        <div class="btn-row">
+          <button class="btn green" id="backupBtn" onclick="createBackup()">💾 Create Backup</button>
+          <button class="btn" onclick="triggerRestoreUpload()">📂 Restore from File</button>
+          <input type="file" id="restoreFileInput" accept=".json" style="display:none" onchange="handleRestoreFile(this)">
+        </div>
+      </div>
+      <div class="panels">
+        <div class="panel full">
+          <div class="panel-head"><div class="panel-head-title">📦 Saved Backups</div>
+            <button class="btn" onclick="loadBackupList()" style="font-size:12px;padding:5px 10px">⟳ Refresh</button></div>
+          <table class="rules-table">
+            <thead><tr><th>Filename</th><th>Size</th><th>Created</th><th>Actions</th></tr></thead>
+            <tbody id="backupListBody"><tr class="empty-row"><td colspan="4">No backups yet.</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+     <!-- AUTO BACKUP SCHEDULE -->
+<div class="panel full" style="margin-top:14px">
+  <div class="panel-head">
+    <div class="panel-head-title">⏰ Automatic Backup Schedule <span class="panel-tag">Admin Only</span></div>
+    <button class="btn" onclick="loadScheduleSettings()" style="font-size:12px;padding:5px 10px">⟳ Refresh</button>
+  </div>
+  <div class="form-body">
+    <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px;margin-bottom:16px">
+      <div class="stat-card blue">
+        <div class="stat-emoji">⏰</div>
+        <div class="stat-value blue" id="sched_status">OFF</div>
+        <div class="stat-label">Auto Backup</div>
+      </div>
+      <div class="stat-card green">
+        <div class="stat-emoji">📅</div>
+        <div class="stat-value" style="color:var(--muted);font-size:15px" id="sched_interval">daily</div>
+        <div class="stat-label">Interval</div>
+      </div>
+      <div class="stat-card amber">
+        <div class="stat-emoji">🕐</div>
+        <div class="stat-value" style="color:var(--muted);font-size:12px" id="sched_last">Never</div>
+        <div class="stat-label">Last Backup</div>
+      </div>
+    </div>
+    <div class="form-grid">
+      <div class="form-group">
+        <label>Backup Interval</label>
+        <select id="sched_interval_sel">
+          <option value="daily">Daily</option>
+          <option value="weekly">Weekly</option>
+          <option value="monthly">Monthly</option>
+        </select>
+      </div>
+      <div class="form-group" style="justify-content:flex-end;padding-top:18px">
+        <div style="display:flex;gap:8px">
+          <button class="btn green" onclick="enableSchedule()">✅ Enable Auto Backup</button>
+          <button class="btn red" onclick="disableSchedule()">❌ Disable</button>
+        </div>
+      </div>
+    </div>
+    <div id="sched_msg" style="margin-top:10px;font-size:12px;font-family:var(--mono)"></div>
+    <div class="hint-text">
+      Auto backup runs in background. Keeps last 10 automatic backups.
+      Files are named: auto_backup_TIMESTAMP.json
+    </div>
+  </div>
+</div>
+
+    </section>
+
+    <!-- REPORTS TAB -->
+    <section class="tab-page" id="tab-reports">
+      <div class="page-header">
+        <div><div class="page-title">📑 Generate Reports</div></div>
+      </div>
+      <div class="panels">
+        <div class="panel">
+          <div class="panel-head"><div class="panel-head-title">⬇ Download Report</div></div>
+          <div class="form-body">
+            <div style="display:flex;flex-direction:column;gap:10px">
+              <button class="submit-btn" onclick="downloadReport('json')">📄 Download JSON Report</button>
+              <button class="submit-btn" onclick="downloadReport('html')">🌐 Download HTML Report</button>
+              <button class="submit-btn" onclick="downloadReport('csv','history')">📊 CSV — Rule History</button>
+              <button class="submit-btn" onclick="downloadReport('csv','events')">📊 CSV — Events</button>
+              <button class="submit-btn" onclick="downloadReport('csv','rules')">📊 CSV — Active Rules</button>
+              <button class="submit-btn" onclick="downloadReport('csv','blocked_ips')">📊 CSV — Blocked IPs</button>
+              <button class="submit-btn" onclick="downloadReport('csv','users')">📊 CSV — Users</button>
+           <!-- Add these buttons in your Reports tab -->
+<button class="submit-btn" onclick="downloadPeriodReport('weekly')">
+  📅 Download Weekly Report (HTML)
+</button>
+<button class="submit-btn" onclick="downloadPeriodReport('monthly')">
+  📆 Download Monthly Report (HTML)
+</button>
+<button class="submit-btn" onclick="viewWeeklyStats()">
+  📊 View Weekly Stats
+</button>
+<button class="submit-btn" onclick="viewMonthlyStats()">
+  📈 View Monthly Stats
+</button>
+<!-- SIEM INTEGRATION PANEL -->
+<div class="panel full" style="margin-top:14px">
+  <div class="panel-head">
+    <div class="panel-head-title">🔗 SIEM Integration — Splunk · ELK · Grafana</div>
+  </div>
+  <div class="form-body">
+    <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:14px;margin-bottom:16px">
+
+      <!-- Splunk -->
+      <div style="background:var(--panel2);border-radius:10px;padding:16px">
+        <div style="font-size:13px;font-weight:600;color:var(--text);margin-bottom:8px">
+          🟢 Splunk HEC
+        </div>
+        <div style="font-size:11px;color:var(--muted);margin-bottom:10px;font-family:var(--mono)">
+          Configure Splunk HTTP Event Collector to poll:
+          GET /api/siem/splunk
+        </div>
+        <button class="btn green" style="font-size:11px"
+          onclick="window.open('/api/siem/splunk?limit=10','_blank')">
+          🔍 Preview Splunk Format
+        </button>
+      </div>
+
+      <!-- Elasticsearch -->
+      <div style="background:var(--panel2);border-radius:10px;padding:16px">
+        <div style="font-size:13px;font-weight:600;color:var(--text);margin-bottom:8px">
+          🟡 Elasticsearch / ELK
+        </div>
+        <div style="font-size:11px;color:var(--muted);margin-bottom:10px;font-family:var(--mono)">
+          Use Logstash HTTP input or Filebeat to consume:
+          GET /api/siem/elastic
+        </div>
+        <button class="btn" style="font-size:11px"
+          onclick="window.open('/api/siem/elastic?limit=10','_blank')">
+          🔍 Preview ELK Format
+        </button>
+      </div>
+
+      <!-- Grafana -->
+      <div style="background:var(--panel2);border-radius:10px;padding:16px">
+        <div style="font-size:13px;font-weight:600;color:var(--text);margin-bottom:8px">
+          🟠 Grafana SimpleJSON
+        </div>
+        <div style="font-size:11px;color:var(--muted);margin-bottom:10px;font-family:var(--mono)">
+          Add SimpleJSON datasource URL:
+          GET /api/siem/grafana
+        </div>
+        <button class="btn" style="font-size:11px"
+          onclick="window.open('/api/siem/grafana','_blank')">
+          🔍 Preview Grafana Format
+        </button>
+      </div>
+
+      <!-- Webhook -->
+      <div style="background:var(--panel2);border-radius:10px;padding:16px">
+        <div style="font-size:13px;font-weight:600;color:var(--text);margin-bottom:8px">
+          🔵 Custom Webhook
+        </div>
+        <div style="font-size:11px;color:var(--muted);margin-bottom:10px;font-family:var(--mono)">
+          Push events to any SIEM via HTTP POST webhook
+        </div>
+        <div class="form-group" style="margin-bottom:10px">
+          <input type="text" id="siemWebhookUrl"
+            placeholder="https://your-siem.com/api/events"
+            style="background:var(--panel);border:1px solid var(--border);
+                   color:var(--text);border-radius:6px;padding:6px 10px;
+                   font-size:11px;font-family:var(--mono);width:100%">
+        </div>
+        <button class="btn green" style="font-size:11px" onclick="sendSIEMWebhook()">
+          📤 Send to Webhook
+        </button>
+      </div>
+    </div>
+
+    <!-- Integration guide -->
+    <div style="background:var(--panel2);border-radius:10px;padding:16px">
+      <div style="font-size:12px;font-weight:600;color:var(--text);margin-bottom:10px">
+        📖 Quick Integration Guide
+      </div>
+      <div style="font-size:11px;color:var(--muted);line-height:1.8;font-family:var(--mono)">
+        Splunk:  Add HTTP Event Collector → set URL to GET /api/siem/splunk<br>
+        Logstash: http input → GET /api/siem/elastic → index to Elasticsearch<br>
+        Grafana:  Add SimpleJSON datasource → URL = http://your-server:5000<br>
+        Generic:  Configure webhook URL above → click Send → events POSTed as JSON
+      </div>
+    </div>
+    <div id="siem_msg" style="margin-top:10px;font-size:12px;font-family:var(--mono)"></div>
+  </div>
+</div>
+
+<!-- Weekly/Monthly stats display area -->
+<div id="periodReportArea" style="margin-top:14px"></div>
+           </div>
+          </div>
+        </div>
+        <div class="panel">
+          <div class="panel-head"><div class="panel-head-title">💾 Saved Reports</div>
+            <button class="btn" onclick="loadReportList()" style="font-size:12px;padding:5px 10px">⟳ Refresh</button></div>
+          <table class="rules-table">
+            <thead><tr><th>Filename</th><th>Size</th><th>Created</th></tr></thead>
+            <tbody id="reportListBody"><tr class="empty-row"><td colspan="3">No reports saved.</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+<!-- EMAIL REPORT SCHEDULE -->
+<div class="panel full" style="margin-top:14px">
+  <div class="panel-head">
+    <div class="panel-head-title">📧 Scheduled Email Reports <span class="panel-tag">Admin Only</span></div>
+    <span id="er_status" style="font-size:13px;font-weight:600;color:var(--red);font-family:var(--mono)">OFF</span>
+  </div>
+  <div class="form-body">
+    <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:16px">
+      <div class="stat-card blue">
+        <div class="stat-emoji">📧</div>
+        <div class="stat-value" style="font-size:12px;color:var(--muted)" id="er_to">—</div>
+        <div class="stat-label">Send To</div>
+      </div>
+      <div class="stat-card green">
+        <div class="stat-emoji">📅</div>
+        <div class="stat-value" style="font-size:13px;color:var(--muted)" id="er_last">Never</div>
+        <div class="stat-label">Last Sent</div>
+      </div>
+    </div>
+    <div class="form-grid">
+      <div class="form-group">
+        <label>Schedule</label>
+        <select id="er_schedule">
+          <option value="daily">Daily</option>
+          <option value="weekly">Weekly (Every Monday)</option>
+        </select>
+      </div>
+    </div>
+    <div style="display:flex;gap:8px;margin-top:14px;flex-wrap:wrap">
+      <button class="btn green" onclick="saveEmailReportSettings(true)">✅ Enable Scheduled Reports</button>
+      <button class="btn red"   onclick="saveEmailReportSettings(false)">❌ Disable</button>
+      <button class="btn"       onclick="sendReportNow()">📧 Send Report Now</button>
+    </div>
+    <div id="er_msg" style="margin-top:10px;font-size:12px;font-family:var(--mono)"></div>
+    <div class="hint-text">Requires SMTP configured in Account Settings → Email Alert Settings</div>
+  </div>
+</div>
+    </section>
+
+   <!-- ACCOUNT SETTINGS TAB -->
+<section class="tab-page" id="tab-settings">
+  <div class="page-header">
+    <div>
+      <div class="page-title">⚙️ Account Settings</div>
+      <div class="breadcrumb">root@sentinel:~# <em>user management</em></div>
+    </div>
+  </div>
+
+  <div class="panels">
+
+    <!-- CHANGE OWN PASSWORD -->
+    <div class="panel">
+      <div class="panel-head">
+        <div class="panel-head-title">🔑 Change My Password</div>
+      </div>
+      <div class="form-body">
+        <div class="form-group full">
+          <label>Current Password</label>
+          <input type="password" id="cp_current" placeholder="Enter current password">
+        </div>
+        <div class="form-group full" style="margin-top:10px">
+          <label>New Password</label>
+          <input type="password" id="cp_new" placeholder="Min 8 characters">
+        </div>
+        <div class="form-group full" style="margin-top:10px">
+          <label>Confirm New Password</label>
+          <input type="password" id="cp_confirm" placeholder="Repeat new password">
+        </div>
+        <button class="submit-btn" onclick="changePassword()" style="margin-top:14px">
+          🔑 Update Password
+        </button>
+        <div id="cp_msg" style="margin-top:10px;font-size:12px;font-family:var(--mono)"></div>
+      </div>
+    </div>
+
+    <!-- CHANGE OWN USERNAME -->
+    <div class="panel">
+      <div class="panel-head">
+        <div class="panel-head-title">👤 Change My Username</div>
+      </div>
+      <div class="form-body">
+        <div class="form-group full">
+          <label>Current Username</label>
+          <input type="text" id="cu_current" placeholder="Your current username">
+        </div>
+        <div class="form-group full" style="margin-top:10px">
+          <label>New Username</label>
+          <input type="text" id="cu_new" placeholder="New username (letters, numbers, _ only)">
+        </div>
+        <div class="form-group full" style="margin-top:10px">
+          <label>Your Password (to confirm)</label>
+          <input type="password" id="cu_pass" placeholder="Enter your password">
+        </div>
+        <button class="submit-btn" onclick="changeUsername()" style="margin-top:14px">
+          👤 Update Username
+        </button>
+        <div id="cu_msg" style="margin-top:10px;font-size:12px;font-family:var(--mono)"></div>
+      </div>
+    </div>
+
+    <!-- CREATE NEW USER (Admin only) -->
+    <div class="panel" id="adminCreateUser">
+      <div class="panel-head">
+        <div class="panel-head-title">➕ Create New User <span class="panel-tag">Admin Only</span></div>
+      </div>
+      <div class="form-body">
+        <div class="form-grid">
+          <div class="form-group">
+            <label>Username</label>
+            <input type="text" id="nu_username" placeholder="new_user">
+          </div>
+          <div class="form-group">
+            <label>Role</label>
+            <select id="nu_role">
+              <option value="viewer">viewer</option>
+              <option value="admin">admin</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Password</label>
+            <input type="password" id="nu_password" placeholder="Min 8 characters">
+          </div>
+          <div class="form-group">
+            <label>Email (optional)</label>
+            <input type="text" id="nu_email" placeholder="user@example.com">
+          </div>
+        </div>
+        <button class="submit-btn" onclick="createUser()" style="margin-top:14px">
+          ➕ Create User
+        </button>
+        <div id="nu_msg" style="margin-top:10px;font-size:12px;font-family:var(--mono)"></div>
+      </div>
+    </div>
+
+    <!-- USER LIST WITH ROLE CHANGE AND DELETE (Admin only) -->
+    <div class="panel" id="adminUserList">
+      <div class="panel-head">
+        <div class="panel-head-title">👥 All Users <span class="panel-tag">Admin Only</span></div>
+        <button class="btn" onclick="loadUserList()" style="font-size:12px;padding:5px 10px">⟳ Refresh</button>
+      </div>
+      <table class="rules-table">
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>Username</th>
+            <th>Role</th>
+            <th>Email</th>
+            <th>Last Login</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody id="userListBody">
+          <tr class="empty-row"><td colspan="6">Loading...</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+  </div>
+  <!-- EMAIL ALERTS SETTINGS PANEL -->
+<div class="panel full" style="margin-top:14px">
+  <div class="panel-head">
+    <div class="panel-head-title">📧 Email Alert Settings <span class="panel-tag">Admin Only</span></div>
+  </div>
+  <div class="form-body">
+    <div class="form-grid">
+      <div class="form-group">
+        <label>SMTP Host</label>
+        <input type="text" id="es_host" placeholder="smtp.gmail.com">
+      </div>
+      <div class="form-group">
+        <label>SMTP Port</label>
+        <input type="text" id="es_port" placeholder="587">
+      </div>
+      <div class="form-group">
+        <label>SMTP Username (your email)</label>
+        <input type="text" id="es_user" placeholder="you@gmail.com">
+      </div>
+      <div class="form-group">
+        <label>SMTP Password / App Password</label>
+        <input type="password" id="es_pass" placeholder="App password">
+      </div>
+      <div class="form-group">
+        <label>Alert Email (recipient)</label>
+        <input type="text" id="es_to" placeholder="admin@example.com">
+      </div>
+      <div class="form-group">
+        <label>Block Threshold (per hour)</label>
+        <input type="number" id="es_threshold" placeholder="100" min="1">
+      </div>
+    </div>
+    <div style="display:flex;gap:10px;margin-top:14px">
+      <button class="submit-btn" style="width:auto;padding:10px 20px"
+        onclick="saveEmailSettings()">💾 Save Settings</button>
+      <button class="btn" onclick="testEmailAlert()">📧 Send Test Email</button>
+    </div>
+    <div id="es_msg" style="margin-top:10px;font-size:12px;font-family:var(--mono)"></div>
+  </div>
+</div>
+
+<!-- LOG RETENTION PANEL -->
+
+<div class="panel full" style="margin-top:14px">
+  <div class="panel-head">
+    <div class="panel-head-title">🗂️ Log Retention <span class="panel-tag">Admin Only</span></div>
+    <button class="btn" onclick="loadRetentionStatus()" style="font-size:12px;padding:5px 10px">
+      ⟳ Check
+    </button>
+  </div>
+  <div class="form-body">
+    <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:16px" id="retentionStats">
+      <div class="stat-card blue"><div class="stat-emoji">📄</div>
+        <div class="stat-value blue" id="ret_lines">—</div>
+        <div class="stat-label">Total Lines</div></div>
+      <div class="stat-card amber"><div class="stat-emoji">💾</div>
+        <div class="stat-value amber" id="ret_size">—</div>
+        <div class="stat-label">File Size (MB)</div></div>
+      <div class="stat-card red"><div class="stat-emoji">📅</div>
+        <div class="stat-value" style="color:var(--muted);font-size:14px" id="ret_oldest">—</div>
+        <div class="stat-label">Oldest Entry</div></div>
+      <div class="stat-card green"><div class="stat-emoji">🕐</div>
+        <div class="stat-value" style="color:var(--muted);font-size:14px" id="ret_newest">—</div>
+        <div class="stat-label">Newest Entry</div></div>
+    </div>
+    <div class="form-grid">
+      <div class="form-group">
+        <label>Keep logs for (days)</label>
+        <input type="number" id="ret_days" placeholder="30" min="1" max="365" value="30">
+      </div>
+      <div class="form-group" style="justify-content:flex-end;padding-top:18px">
+        <div style="display:flex;gap:8px">
+          <button class="btn green" onclick="saveRetentionDays()">💾 Save</button>
+          <button class="btn red" onclick="cleanOldLogs()">🗑️ Clean Old Logs</button>
+        </div>
+      </div>
+    </div>
+    <div id="ret_msg" style="margin-top:10px;font-size:12px;font-family:var(--mono)"></div>
+  </div>
+</div>
+<!-- 2FA SETTINGS PANEL -->
+<div class="panel" style="margin-top:14px">
+  <div class="panel-head">
+    <div class="panel-head-title">🔐 Two-Factor Authentication (2FA)</div>
+  </div>
+  <div class="form-body">
+    <div id="tfaStatus" style="margin-bottom:14px;font-size:13px;font-family:var(--mono)">
+      Loading...
+    </div>
+
+    <!-- Setup steps -->
+    <div id="tfaSetupArea" style="display:none">
+      <div style="text-align:center;margin-bottom:14px">
+        <img id="tfaQRCode" src="" alt="QR Code"
+             style="border:4px solid white;border-radius:8px;width:180px;height:180px">
+      </div>
+      <div style="font-size:11px;color:var(--muted);font-family:var(--mono);
+                  margin-bottom:10px;text-align:center">
+        Scan with Google Authenticator, Authy, or any TOTP app
+      </div>
+      <div class="form-group full">
+        <label>Enter 6-digit OTP to confirm</label>
+        <input type="text" id="tfa_otp" placeholder="000000" maxlength="6"
+               style="text-align:center;font-size:20px;letter-spacing:0.5em">
+      </div>
+      <button class="submit-btn" onclick="enable2FA()">✅ Enable 2FA</button>
+    </div>
+
+    <div style="display:flex;gap:8px;margin-top:10px">
+      <button class="btn green" onclick="setup2FA()">🔐 Setup 2FA</button>
+      <button class="btn red" onclick="disable2FA()">❌ Disable 2FA</button>
+    </div>
+    <div id="tfa_msg" style="margin-top:10px;font-size:12px;font-family:var(--mono)"></div>
+  </div>
+</div>
+<!-- AUTO BLOCK SETTINGS -->
+<div class="panel full" style="margin-top:14px">
+  <div class="panel-head">
+    <div class="panel-head-title">🤖 Automatic IP Blocking <span class="panel-tag">Admin Only</span></div>
+    <span id="ab_status" style="font-size:13px;font-weight:600;color:var(--red);font-family:var(--mono)">OFF</span>
+  </div>
+  <div class="form-body">
+    <div class="form-grid">
+      <div class="form-group">
+        <label>Block after (attempts)</label>
+        <input type="number" id="ab_threshold" value="20" min="5" max="1000">
+      </div>
+      <div class="form-group">
+        <label>Time window (minutes)</label>
+        <input type="number" id="ab_window" value="60" min="1" max="1440">
+      </div>
+    </div>
+    <div style="display:flex;gap:8px;margin-top:14px">
+      <button class="btn green" onclick="saveAutoBlockSettings(true)">✅ Enable Auto-Block</button>
+      <button class="btn red"   onclick="saveAutoBlockSettings(false)">❌ Disable</button>
+    </div>
+    <div id="ab_msg" style="margin-top:10px;font-size:12px;font-family:var(--mono)"></div>
+    <div style="margin-top:16px">
+      <div style="font-size:11px;color:var(--dim);font-family:var(--mono);
+                  text-transform:uppercase;margin-bottom:8px">Auto-Block History</div>
+      <table class="rules-table">
+        <thead><tr><th>IP Blocked</th><th>Reason</th><th>Time</th></tr></thead>
+        <tbody id="autoBlockHistory">
+          <tr class="empty-row"><td colspan="3">Loading...</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+</section>
+
+<!-- AI ATTACK SUMMARY TAB -->
+<section class="tab-page" id="tab-ai">
+  <div class="page-header">
+    <div>
+      <div class="page-title">🤖 AI Attack Summary</div>
+      <div class="breadcrumb">root@sentinel:~# <em>analyze /var/log/ufw.log</em></div>
+    </div>
+    <button class="btn green" onclick="loadAISummary()">🔍 Analyze Now</button>
+  </div>
+  <div class="panels">
+    <div class="panel full">
+      <div class="panel-head">
+        <div class="panel-head-title">🤖 Automated Threat Analysis</div>
+        <span class="panel-tag">Powered by UFW Log Intelligence</span>
+      </div>
+      <div id="aiSummaryArea">
+        <div style="text-align:center;padding:40px;color:var(--dim);font-family:var(--mono)">
+          Click "Analyze Now" to generate an attack summary from your UFW logs
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- LIVE MONITOR TAB -->
+<section class="tab-page" id="tab-live">
+  <div class="page-header">
+    <div>
+      <div class="page-title">📡 Live Traffic Monitor</div>
+      <div class="breadcrumb">root@sentinel:~# <em>tail -f /var/log/ufw.log — live</em></div>
+    </div>
+    <button class="btn green" id="liveMonitorBtn" onclick="startLiveMonitor()">
+      ▶ Start Live Monitor
+    </button>
+  </div>
+  <div class="panels">
+    <div class="panel full">
+      <div class="panel-head">
+        <div class="panel-head-title">📡 Real-Time Firewall Traffic</div>
+        <div style="display:flex;align-items:center;gap:8px">
+          <div class="pulse-dot" style="width:6px;height:6px"></div>
+          <span style="font-size:11px;font-family:var(--mono);color:var(--muted)">
+            Updates every 2 seconds
+          </span>
+        </div>
+      </div>
+      <div style="padding:16px;max-height:500px;overflow-y:auto" id="liveMonitorArea">
+        <div style="text-align:center;padding:40px;color:var(--dim);font-family:var(--mono)">
+          Click "Start Live Monitor" to watch real-time firewall traffic
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- SERVERS TAB -->
+<section class="tab-page" id="tab-servers">
+  <div class="page-header">
+    <div>
+      <div class="page-title">🖥️ Multi-Server Management</div>
+      <div class="breadcrumb">root@sentinel:~# <em>manage multiple servers</em></div>
+    </div>
+    <button class="btn green" onclick="showAddServerForm()">➕ Add Server</button>
+  </div>
+
+  <!-- ADD SERVER FORM -->
+  <div class="panels">
+    <div class="panel" id="addServerForm" style="display:none">
+      <div class="panel-head">
+        <div class="panel-head-title">➕ Add Remote Server</div>
+      </div>
+      <div class="form-body">
+        <div class="form-grid">
+          <div class="form-group">
+            <label>Server Name</label>
+            <input type="text" id="sv_name" placeholder="Production Web Server">
+          </div>
+          <div class="form-group">
+            <label>Host / IP</label>
+            <input type="text" id="sv_host" placeholder="192.168.1.100">
+          </div>
+          <div class="form-group">
+            <label>SSH Port</label>
+            <input type="number" id="sv_port" value="22">
+          </div>
+          <div class="form-group">
+            <label>SSH Username</label>
+            <input type="text" id="sv_user" placeholder="ubuntu">
+          </div>
+          <div class="form-group full">
+            <label>SSH Key Path (on this server)</label>
+            <input type="text" id="sv_key" placeholder="/home/ubuntu/.ssh/id_rsa">
+          </div>
+          <div class="form-group full">
+            <label>Description</label>
+            <input type="text" id="sv_desc" placeholder="Main web server">
+          </div>
+        </div>
+        <button class="submit-btn" onclick="addServer()">➕ Add Server</button>
+      </div>
+    </div>
+
+    <!-- SERVER LIST -->
+    <div class="panel full">
+      <div class="panel-head">
+        <div class="panel-head-title">🖥️ Connected Servers</div>
+        <button class="btn" onclick="loadServers()" style="font-size:12px;padding:5px 10px">⟳ Refresh</button>
+      </div>
+      <div id="serverListArea">
+        <div style="text-align:center;padding:40px;color:var(--dim);font-family:var(--mono)">
+          Loading servers...
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+<!-- GEOIP MAP TAB -->
+<section class="tab-page" id="tab-map">
+  <div class="page-header">
+    <div>
+      <div class="page-title">🗺️ Attack World Map</div>
+      <div class="breadcrumb">root@sentinel:~# <em>geoip map — attack origins</em></div>
+    </div>
+    <button class="btn green" onclick="loadWorldMap()">🔄 Refresh Map</button>
+  </div>
+  <div class="panels">
+    <div class="panel full">
+      <div class="panel-head">
+        <div class="panel-head-title">🌍 Global Attack Origins</div>
+        <span class="panel-tag" id="mapStats">Loading...</span>
+      </div>
+      <!-- SVG World Map -->
+      <div style="padding:16px;background:var(--panel2);border-radius:8px;margin:16px;position:relative">
+        <div id="worldMapContainer" style="position:relative;width:100%;overflow:hidden">
+          <svg id="worldMapSVG" viewBox="0 0 1000 500"
+               style="width:100%;height:auto;background:#0d1117">
+            <!-- Simplified world map grid -->
+            <defs>
+              <pattern id="grid" width="50" height="50" patternUnits="userSpaceOnUse">
+                <path d="M 50 0 L 0 0 0 50" fill="none" stroke="#1e2530" stroke-width="0.5"/>
+              </pattern>
+            </defs>
+            <rect width="1000" height="500" fill="url(#grid)"/>
+            <!-- Equator line -->
+            <line x1="0" y1="250" x2="1000" y2="250" stroke="#30363d" stroke-width="1" stroke-dasharray="4,4"/>
+            <!-- Prime meridian -->
+            <line x1="500" y1="0" x2="500" y2="500" stroke="#30363d" stroke-width="1" stroke-dasharray="4,4"/>
+            <!-- Labels -->
+            <text x="10" y="245" fill="#484f58" font-size="10" font-family="monospace">Equator</text>
+            <text x="502" y="15" fill="#484f58" font-size="10" font-family="monospace">0°</text>
+            <text x="5"  y="15" fill="#484f58" font-size="10" font-family="monospace">W</text>
+            <text x="975" y="15" fill="#484f58" font-size="10" font-family="monospace">E</text>
+            <!-- Attack dots rendered by JS -->
+            <g id="attackDots"></g>
+          </svg>
+        </div>
+        <!-- Add inside tab-map, after SVG panel -->
+<div class="panel">
+  <div class="panel-head">
+    <div class="panel-head-title">📊 Attack Origins — Bar Chart</div>
+    <button class="btn" onclick="loadAttackBarMap()" style="font-size:12px;padding:5px 10px">
+      ⟳ Refresh
+    </button>
+  </div>
+  <div id="attackBarMapArea">
+    <div style="text-align:center;padding:30px;color:var(--dim);font-family:var(--mono)">
+      Click Refresh to load country bar chart
+    </div>
+  </div>
+</div>
+
+        <!-- Legend -->
+        <div style="display:flex;gap:16px;justify-content:center;margin-top:12px;
+                    font-size:11px;font-family:var(--mono);color:var(--muted)">
+          <span>🔴 Large dot = more attacks</span>
+          <span>🟡 Medium = moderate attacks</span>
+          <span>🟢 Small = few attacks</span>
+          <span>Click dot for details</span>
+        </div>
+      </div>
+
+      <!-- Country breakdown table -->
+      <div style="padding:0 16px 16px">
+        <div style="font-size:11px;color:var(--dim);font-family:var(--mono);
+                    text-transform:uppercase;letter-spacing:0.1em;margin-bottom:8px">
+          Country Breakdown
+        </div>
+        <table class="rules-table">
+          <thead><tr><th>Country</th><th>Total Blocks</th><th>Unique IPs</th><th>Top IP</th></tr></thead>
+          <tbody id="countryTableBody">
+            <tr class="empty-row"><td colspan="4">Click Refresh Map to load data</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</section>
+<!-- AI THREAT DETECTION TAB -->
+<section class="tab-page" id="tab-threats">
+  <div class="page-header">
+    <div>
+      <div class="page-title">🛡️ AI Threat Detection</div>
+      <div class="breadcrumb">root@sentinel:~# <em>analyze --threats --classify</em></div>
+    </div>
+    <button class="btn green" onclick="loadThreatDetection()">🔍 Analyze Now</button>
+  </div>
+  <div class="panels">
+    <div class="panel full">
+      <div class="panel-head">
+        <div class="panel-head-title">🛡️ Detected Threats — Classified by Attack Type</div>
+      </div>
+      <div id="threatDetectArea">
+        <div style="text-align:center;padding:60px;color:var(--dim);font-family:var(--mono)">
+          Click "Analyze Now" to detect and classify threats from UFW logs
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- AI ASSISTANT CHATBOT TAB -->
+<section class="tab-page" id="tab-chat">
+  <div class="page-header">
+    <div>
+      <div class="page-title">🤖 AI Assistant</div>
+      <div class="breadcrumb">root@sentinel:~# <em>ai-chat --firewall-expert</em></div>
+    </div>
+  </div>
+  <div class="panels">
+    <div class="panel full">
+      <div class="panel-head">
+        <div class="panel-head-title">🤖 UFW Sentinel AI — Ask Me Anything</div>
+      </div>
+      <!-- Quick questions -->
+      <div style="padding:12px 16px 0;display:flex;gap:8px;flex-wrap:wrap">
+        <span style="font-size:11px;color:var(--dim);font-family:var(--mono);line-height:2.2">Quick:</span>
+        <button class="btn" style="font-size:10px;padding:4px 10px"
+          onclick="askQuick('Who is the top attacker?')">Top Attacker</button>
+        <button class="btn" style="font-size:10px;padding:4px 10px"
+          onclick="askQuick('Why was port 22 blocked?')">Port 22</button>
+        <button class="btn" style="font-size:10px;padding:4px 10px"
+          onclick="askQuick('How many blocks today?')">Block Count</button>
+        <button class="btn" style="font-size:10px;padding:4px 10px"
+          onclick="askQuick('Is my firewall safe?')">Safety Check</button>
+        <button class="btn" style="font-size:10px;padding:4px 10px"
+          onclick="askQuick('What should I do?')">Recommendations</button>
+        <button class="btn" style="font-size:10px;padding:4px 10px"
+          onclick="askQuick('Is there a brute force attack?')">Brute Force?</button>
+      </div>
+      <!-- Chat window -->
+      <div id="chatLog"
+        style="height:420px;overflow-y:auto;padding:16px;
+               display:flex;flex-direction:column">
+        <div style="text-align:center;padding:40px;color:var(--dim);font-family:var(--mono)">
+          👋 Hello! I am your UFW Sentinel AI Assistant.<br>
+          Ask me anything about your firewall, logs, and threats.
+        </div>
+      </div>
+      <!-- Input -->
+      <div style="padding:12px 16px;border-top:1px solid var(--border);
+                  display:flex;gap:10px;align-items:center">
+        <input id="chatInput" type="text"
+          placeholder="Ask about your firewall... (e.g. Why was port 22 blocked?)"
+          onkeydown="chatKeyPress(event)"
+          style="flex:1;background:var(--panel2);border:1px solid var(--border);
+                 color:var(--text);border-radius:8px;padding:10px 14px;
+                 font-size:12px;font-family:var(--mono);outline:none">
+        <button class="btn green" style="padding:10px 20px"
+          onclick="sendChatMessage()">Send ↵</button>
+      </div>
+    </div>
+  </div>
+</section>
+<!-- HEALTH SCORE TAB -->
+<section class="tab-page" id="tab-health">
+  <div class="page-header">
+    <div>
+      <div class="page-title">💯 Firewall Health Score</div>
+      <div class="breadcrumb">root@sentinel:~# <em>security-audit --score</em></div>
+    </div>
+    <button class="btn green" onclick="loadHealthScore()">🔍 Calculate Score</button>
+  </div>
+  <div class="panels">
+    <div class="panel full">
+      <div class="panel-head">
+        <div class="panel-head-title">💯 Security Health Score — 0 to 100</div>
+      </div>
+      <div id="healthScoreArea">
+        <div style="text-align:center;padding:60px;color:var(--dim);font-family:var(--mono)">
+          Click "Calculate Score" to audit your firewall security
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+<!-- NETWORK SCANNER TAB -->
+<section class="tab-page" id="tab-scan">
+  <div class="page-header">
+    <div>
+      <div class="page-title">🔌 Network Scanner</div>
+      <div class="breadcrumb">root@sentinel:~# <em>nmap -local --compare-ufw</em></div>
+    </div>
+    <button class="btn green" onclick="runNetworkScan()">🔍 Scan Now</button>
+  </div>
+  <div class="panels">
+    <div class="panel full">
+      <div class="panel-head">
+        <div class="panel-head-title">🔌 Open Ports vs UFW Rules — Security Gap Analysis</div>
+      </div>
+      <div id="scanArea">
+        <div style="text-align:center;padding:60px;color:var(--dim);font-family:var(--mono)">
+          Click "Scan Now" to scan open ports and compare with UFW rules
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+<!-- AI WEEKLY SUMMARY TAB -->
+<section class="tab-page" id="tab-weeklysummary">
+  <div class="page-header">
+    <div>
+      <div class="page-title">📝 AI Weekly Summary</div>
+      <div class="breadcrumb">root@sentinel:~# <em>ai-summary --week --natural-language</em></div>
+    </div>
+    <button class="btn green" onclick="loadWeeklySummary()">📝 Generate Summary</button>
+  </div>
+  <div class="panels">
+    <div class="panel full">
+      <div class="panel-head">
+        <div class="panel-head-title">📝 AI Weekly Summary — Natural Language Report</div>
+      </div>
+      <div id="weeklySummaryArea">
+        <div style="text-align:center;padding:60px;color:var(--dim);font-family:var(--mono)">
+          Click "Generate Summary" to get a natural language overview of the past 7 days
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+<!-- SECURITY RECOMMENDATIONS TAB -->
+<section class="tab-page" id="tab-secrecs">
+  <div class="page-header">
+    <div>
+      <div class="page-title">💡 Security Recommendations</div>
+      <div class="breadcrumb">root@sentinel:~# <em>security-audit --recommend</em></div>
+    </div>
+    <button class="btn green" onclick="loadSecurityRecommendations()">🔍 Analyze</button>
+  </div>
+  <div class="panels">
+    <div class="panel full">
+      <div class="panel-head">
+        <div class="panel-head-title">💡 Actionable Security Recommendations</div>
+      </div>
+      <div id="secRecsArea">
+        <div style="text-align:center;padding:60px;color:var(--dim);font-family:var(--mono)">
+          Click "Analyze" to get security recommendations based on your current firewall configuration
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+<!-- SIMULATION TAB -->
+<section class="tab-page" id="tab-simulate">
+  <div class="page-header">
+    <div>
+      <div class="page-title">🧪 Firewall Simulation Mode</div>
+      <div class="breadcrumb">root@sentinel:~# <em>ufw --dry-run</em></div>
+    </div>
+  </div>
+  <div class="panels">
+    <div class="panel" style="max-width:520px">
+      <div class="panel-head">
+        <div class="panel-head-title">🧪 Test Rule Before Applying</div>
+      </div>
+      <div class="form-body">
+        <div class="form-grid">
+          <div class="form-group">
+            <label>Action</label>
+            <select id="sim_action">
+              <option value="allow">allow</option>
+              <option value="deny">deny</option>
+              <option value="reject">reject</option>
+              <option value="limit">limit</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Protocol</label>
+            <select id="sim_proto">
+              <option value="tcp">tcp</option>
+              <option value="udp">udp</option>
+              <option value="any">any</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Port</label>
+            <input type="text" id="sim_port" placeholder="22">
+          </div>
+          <div class="form-group">
+            <label>From (Source IP)</label>
+            <input type="text" id="sim_from" placeholder="any">
+          </div>
+        </div>
+        <button class="submit-btn" onclick="simulateRule()" style="margin-top:14px">
+          🧪 Simulate — Test Without Applying
+        </button>
+        <div id="simResultArea"></div>
+      </div>
+    </div>
+  </div>
+</section>
+<!-- INTRUSION DETECTION TAB -->
+<section class="tab-page" id="tab-intrusion">
+  <div class="page-header">
+    <div>
+      <div class="page-title">🚨 Intrusion Detection</div>
+      <div class="breadcrumb">root@sentinel:~# <em>ids --detect --classify</em></div>
+    </div>
+    <button class="btn green" onclick="loadIntrusionDetection()">🔍 Detect Now</button>
+  </div>
+  <div class="panels">
+    <div class="panel full">
+      <div class="panel-head">
+        <div class="panel-head-title">🚨 Intrusion Patterns — Port Scan · Brute Force · SYN Flood</div>
+      </div>
+      <div id="intrusionArea">
+        <div style="text-align:center;padding:60px;color:var(--dim);font-family:var(--mono)">
+          Click "Detect Now" to scan for port scans, brute force, and SYN flood attacks
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+<!-- LIVE TRAFFIC DASHBOARD TAB -->
+<section class="tab-page" id="tab-livestats">
+  <div class="page-header">
+    <div>
+      <div class="page-title">📡 Live Traffic Dashboard</div>
+      <div class="breadcrumb">root@sentinel:~# <em>monitor --live --system</em></div>
+    </div>
+    <div style="display:flex;align-items:center;gap:12px">
+      <span style="font-size:11px;color:var(--dim);font-family:var(--mono)" id="live_time">--:--:--</span>
+      <button class="btn green" id="liveStatsBtn" onclick="startLiveStats()">▶ Start Monitor</button>
+    </div>
+  </div>
+  <div class="panels">
+    <!-- Firewall stats -->
+    <div class="panel full">
+      <div class="panel-head">
+        <div class="panel-head-title">🛡️ Firewall Status</div>
+        <span id="live_fw_status" style="font-family:var(--mono);font-weight:700;color:var(--green)">—</span>
+      </div>
+      <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:12px;padding:16px">
+        <div class="stat-card red">
+          <div class="stat-emoji">🚫</div>
+          <div class="stat-value red" id="live_blocks">0</div>
+          <div class="stat-label">Blocks Today</div>
+        </div>
+        <div class="stat-card green">
+          <div class="stat-emoji">✅</div>
+          <div class="stat-value green" id="live_allows">0</div>
+          <div class="stat-label">Allows Today</div>
+        </div>
+      </div>
+    </div>
+    <!-- CPU -->
+    <div class="panel">
+      <div class="panel-head">
+        <div class="panel-head-title">⚡ CPU Usage</div>
+        <span style="font-family:var(--mono);font-size:14px;font-weight:600;color:var(--text)" id="live_cpu">0%</span>
+      </div>
+      <div style="padding:16px">
+        <div style="background:var(--panel2);border-radius:8px;height:20px;overflow:hidden">
+          <div id="live_cpu_bar" style="height:100%;width:0%;background:var(--green);
+                                        border-radius:8px;transition:width 0.5s,background 0.5s"></div>
+        </div>
+      </div>
+    </div>
+    <!-- Memory -->
+    <div class="panel">
+      <div class="panel-head">
+        <div class="panel-head-title">🧠 Memory Usage</div>
+        <span style="font-family:var(--mono);font-size:12px;color:var(--muted)" id="live_mem">0MB</span>
+      </div>
+      <div style="padding:16px">
+        <div style="background:var(--panel2);border-radius:8px;height:20px;overflow:hidden">
+          <div id="live_mem_bar" style="height:100%;width:0%;background:var(--green);
+                                        border-radius:8px;transition:width 0.5s,background 0.5s"></div>
+        </div>
+        <div style="font-size:11px;color:var(--muted);margin-top:8px;font-family:var(--mono)"
+             id="live_mem_pct">0%</div>
+      </div>
+    </div>
+  </div>
+</section>
+<!-- MULTI-SERVER DASHBOARD TAB -->
+<section class="tab-page" id="tab-multiserverdash">
+  <div class="page-header">
+    <div>
+      <div class="page-title">🌐 Multi-Server Dashboard</div>
+      <div class="breadcrumb">root@sentinel:~# <em>status --all-servers</em></div>
+    </div>
+    <button class="btn green" onclick="loadMultiServerDashboard()">🔄 Check All Servers</button>
+  </div>
+  <div class="panels">
+    <div class="panel full">
+      <div class="panel-head">
+        <div class="panel-head-title">🌐 All Servers — Firewall Status Overview</div>
+      </div>
+      <div id="multiServerDashArea">
+        <div style="text-align:center;padding:60px;color:var(--dim);font-family:var(--mono)">
+          Click "Check All Servers" to see live status of all configured servers
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+<!-- WEBSOCKET LIVE LOG TAB -->
+<section class="tab-page" id="tab-wslive">
+  <div class="page-header">
+    <div>
+      <div class="page-title">🔴 Live Log Stream (WebSocket)</div>
+      <div class="breadcrumb">root@sentinel:~# <em>tail -f /var/log/ufw.log --websocket</em></div>
+    </div>
+    <div style="display:flex;align-items:center;gap:12px">
+      <div id="wsStatusDot" style="width:10px;height:10px;border-radius:50%;
+                                    background:var(--red);flex-shrink:0"></div>
+      <button class="btn green" onclick="connectWSLogs()">🔴 Connect Live Stream</button>
+      <button class="btn"       onclick="disconnectWSLogs()">⏹ Stop</button>
+    </div>
+  </div>
+  <div class="panels">
+    <div class="panel full">
+      <div class="panel-head">
+        <div class="panel-head-title">🔴 Real-Time UFW Log — WebSocket Push</div>
+        <span style="font-size:11px;color:var(--muted);font-family:var(--mono)">
+          No polling — server pushes every new line instantly
+        </span>
+      </div>
+      <div style="overflow-x:auto">
+        <table class="rules-table">
+          <thead>
+            <tr>
+              <th>Time</th><th>Action</th><th>Source IP</th>
+              <th>Dest IP</th><th>Proto</th><th>Port</th>
+            </tr>
+          </thead>
+          <tbody id="wsLogBody">
+            <tr class="empty-row">
+              <td colspan="6">Click "Connect Live Stream" to start real-time log feed</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</section>
+<!-- ML ANOMALY TAB -->
+<section class="tab-page" id="tab-mlanomal">
+  <div class="page-header">
+    <div>
+      <div class="page-title">🤖 ML Anomaly Detection</div>
+      <div class="breadcrumb">root@sentinel:~# <em>isolation-forest --detect-spikes</em></div>
+    </div>
+    <button class="btn green" onclick="loadMLAnomaly()">🤖 Run ML Analysis</button>
+  </div>
+  <div class="panels">
+    <div class="panel full">
+      <div class="panel-head">
+        <div class="panel-head-title">🤖 Isolation Forest — Unsupervised Anomaly Detection</div>
+        <span class="panel-tag">scikit-learn</span>
+      </div>
+      <div id="mlAnomalyArea">
+        <div style="text-align:center;padding:60px;color:var(--dim);font-family:var(--mono)">
+          Click "Run ML Analysis" to detect unusual traffic spikes using machine learning
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+  </main>
+</div>
+
+<div class="toast" id="toastEl"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script src="{{ url_for('static', filename='app.js') }}"></script>
+<script src="{{ url_for('static', filename='features.js') }}"></script>
+<script src="https://cdn.jsdelivr.net/npm/socket.io@4.7.2/dist/socket.io.min.js"></script>
+<script>
+// WebSocket live log connection
+let wsSocket = null;
+
+function connectWSLogs() {
+  if (wsSocket) { wsSocket.disconnect(); wsSocket = null; }
+  wsSocket = io('/logs', { transports:['websocket'] });
+
+  wsSocket.on('connected', (d) => {
+    showToast('🔴 Live log stream connected', 'ok');
+    const dot = document.getElementById('wsStatusDot');
+    if (dot) { dot.style.background='var(--green)'; dot.style.animation='pulse 2s infinite'; }
+  });
+
+  wsSocket.on('log_entry', (entry) => {
+    const body = document.getElementById('wsLogBody');
+    if (!body) return;
+
+    const aColor = entry.action==='BLOCK'?'tag-deny':
+                   entry.action==='ALLOW'?'tag-allow':'tag-limit';
+    const row = document.createElement('tr');
+    row.innerHTML = `
+      <td style="color:var(--dim);font-size:11px">${entry.time||'—'}</td>
+      <td><span class="tag ${aColor}">${entry.action}</span></td>
+      <td style="color:var(--text);font-family:var(--mono);font-size:12px;
+                 cursor:pointer" onclick="lookupGeoIP('${entry.src}')">
+        ${entry.src||'—'}
+      </td>
+      <td style="color:var(--muted);font-family:var(--mono);font-size:12px">
+        ${entry.dst||'—'}
+      </td>
+      <td><span class="tag tag-${(entry.proto||'any').toLowerCase()}">${entry.proto||'—'}</span></td>
+      <td style="color:var(--text);font-weight:600">${entry.dpt||'—'}</td>`;
+
+    row.style.animation = 'fadeIn 0.3s ease';
+    body.insertBefore(row, body.firstChild);
+
+    // Keep max 100 rows
+    while (body.children.length > 100) {
+      body.removeChild(body.lastChild);
+    }
+
+    // Flash red if BLOCK
+    if (entry.action === 'BLOCK') {
+      row.style.background = 'rgba(239,68,68,0.1)';
+      setTimeout(() => { row.style.background = ''; }, 1000);
+    }
+  });
+
+  wsSocket.on('disconnect', () => {
+    const dot = document.getElementById('wsStatusDot');
+    if (dot) { dot.style.background='var(--red)'; dot.style.animation='none'; }
+    showToast('Live stream disconnected', 'err');
+  });
+}
+
+function disconnectWSLogs() {
+  if (wsSocket) { wsSocket.disconnect(); wsSocket = null; }
+}
+</script>
+
+</body>
+</html>
