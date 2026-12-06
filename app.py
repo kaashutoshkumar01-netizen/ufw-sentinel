@@ -4451,6 +4451,6 @@ if __name__ == "__main__":
     start_auto_block()
     start_email_report_scheduler()
 
-    print("[UFW Sentinel] Starting on http://0.0.0.0:5000")
+    print("[UFW Sentinel] Starting on http://127.0.0.1:5000")
     print("[UFW Sentinel] Login: admin / admin123")
     socketio.run(app, host="0.0.0.0", port=5000, debug=False)
