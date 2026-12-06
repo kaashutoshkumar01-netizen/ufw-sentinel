@@ -25,8 +25,8 @@ secure browser interface.
 
 ## 📸 Screenshots
 
-### Dashboard
-![Dashboard](screenshots/dashboard.png)
+### Login Page
+![Login](screenshots/dashboard.png)
 
 ### Rules Management
 ![Rules](screenshots/rules.png)
