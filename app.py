@@ -315,9 +315,7 @@ def login_page():
 @app.route("/landing")
 @app.route("/home")
 def landing_page():
-    """Modern landing page. Redirects to dashboard if already logged in."""
-    if session.get("user_id"):
-        return redirect(url_for("index"))
+    """Always show the public landing page, including for logged-in users."""
     return render_template("landing.html")
 
 
