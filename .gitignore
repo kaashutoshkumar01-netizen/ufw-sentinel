@@ -7,3 +7,18 @@ __pycache__/
 backups/
 .env
 .env.*
+
+# Private data and local recovery files
+.env
+.env.*
+!.env.example
+*.db
+*.sqlite
+*.sqlite3
+node_modules/
+venv/
+.venv/
+__pycache__/
+*.pyc
+*.pre-*
+*backup*

@@ -1,0 +1,854 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>UFW Sentinel — Smart Firewall Monitor & Protection</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;600;700&display=swap');
+
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#060d1f;
+  --bg2:#08122a;
+  --panel:#0a1a35;
+  --panel2:#0d2040;
+  --border:#0f2d55;
+  --border2:#1a3d6a;
+  --green:#00e676;
+  --green2:#00c853;
+  --green3:#00a040;
+  --blue:#1e90ff;
+  --blue2:#0066cc;
+  --cyan:#00cfff;
+  --red:#ff3b3b;
+  --amber:#ffaa00;
+  --purple:#9c5fff;
+  --text:#cce4ff;
+  --muted:#5a7a99;
+  --dim:#1a3050;
+}
+html{scroll-behavior:smooth}
+body{font-family:'Inter',system-ui,sans-serif;background:var(--bg);color:var(--text);min-height:100vh;overflow-x:hidden}
+
+/* ── WORLD MAP BG ── */
+.bg-world{
+  position:fixed;inset:0;z-index:0;pointer-events:none;
+  background:
+    radial-gradient(ellipse 120% 70% at 65% 40%, rgba(0,100,220,0.07) 0%, transparent 70%),
+    radial-gradient(ellipse 60% 40% at 20% 60%, rgba(0,230,118,0.04) 0%, transparent 60%);
+}
+/* circuit lines */
+.bg-circuit{
+  position:fixed;inset:0;z-index:0;pointer-events:none;
+  background-image:
+    linear-gradient(rgba(0,150,255,0.03) 1px,transparent 1px),
+    linear-gradient(90deg,rgba(0,150,255,0.03) 1px,transparent 1px);
+  background-size:60px 60px;
+  mask-image:radial-gradient(ellipse 100% 80% at 50% 50%,black 20%,transparent 100%);
+}
+/* dot grid */
+.bg-dots{
+  position:fixed;inset:0;z-index:0;pointer-events:none;
+  background-image:radial-gradient(circle, rgba(0,150,255,0.07) 1px, transparent 1px);
+  background-size:30px 30px;
+  opacity:0.5;
+}
+
+/* ══ NAV ══ */
+nav{
+  position:fixed;top:0;left:0;right:0;z-index:300;
+  display:flex;align-items:center;justify-content:space-between;
+  padding:0 48px;height:68px;
+  background:rgba(6,13,31,0.88);
+  backdrop-filter:blur(20px);
+  border-bottom:1px solid rgba(0,150,255,0.1);
+}
+.nav-left{display:flex;align-items:center;gap:14px}
+.nav-shield{
+  width:42px;height:42px;border-radius:10px;
+  background:linear-gradient(135deg,var(--green),var(--green3));
+  display:flex;align-items:center;justify-content:center;
+  font-size:22px;font-weight:900;color:#04080f;
+  box-shadow:0 0 18px rgba(0,230,118,0.4);
+  position:relative;flex-shrink:0;
+}
+.nav-brand{font-size:18px;font-weight:800;line-height:1;letter-spacing:-0.3px}
+.nav-brand em{font-style:normal;color:var(--green)}
+.nav-sub{font-size:10px;color:var(--muted);margin-top:2px;font-family:'JetBrains Mono',monospace}
+.nav-mid{display:flex;align-items:center;gap:0}
+.nav-link{
+  display:flex;align-items:center;gap:6px;
+  padding:8px 20px;font-size:13px;font-weight:500;
+  color:var(--muted);text-decoration:none;transition:color 0.15s;position:relative;
+}
+.nav-link:hover{color:var(--text)}
+.nav-link.active{color:var(--green)}
+.nav-link.active::after{
+  content:'';position:absolute;bottom:-1px;left:50%;transform:translateX(-50%);
+  width:60%;height:2px;background:var(--green);border-radius:2px;
+}
+.nav-cta{
+  display:flex;align-items:center;gap:8px;
+  padding:10px 24px;border-radius:8px;font-size:14px;font-weight:700;
+  background:linear-gradient(135deg,var(--green),var(--green2));
+  color:#04080f;text-decoration:none;letter-spacing:0.01em;
+  box-shadow:0 0 20px rgba(0,230,118,0.3);transition:all 0.2s;
+}
+.nav-cta:hover{transform:translateY(-1px);box-shadow:0 4px 24px rgba(0,230,118,0.45)}
+
+/* ══ HERO ══ */
+.hero{
+  position:relative;z-index:1;min-height:100vh;
+  display:grid;grid-template-columns:1fr 1fr;align-items:center;
+  padding:90px 60px 60px;gap:40px;
+  overflow:hidden;
+}
+/* subtle world map outline in hero */
+.hero::before{
+  content:'';position:absolute;top:60px;right:-60px;
+  width:750px;height:500px;
+  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 800 500'%3E%3Cellipse cx='400' cy='250' rx='390' ry='240' fill='none' stroke='%23003366' stroke-width='1' stroke-dasharray='4 8'/%3E%3Cellipse cx='400' cy='250' rx='280' ry='200' fill='none' stroke='%23003366' stroke-width='0.5' stroke-dasharray='2 10'/%3E%3Ccircle cx='200' cy='160' r='4' fill='%23003366'/%3E%3Ccircle cx='350' cy='120' r='3' fill='%23003366'/%3E%3Ccircle cx='500' cy='140' r='4' fill='%23003366'/%3E%3Ccircle cx='600' cy='200' r='3' fill='%23003366'/%3E%3Ccircle cx='580' cy='300' r='4' fill='%23003366'/%3E%3Ccircle cx='450' cy='350' r='3' fill='%23003366'/%3E%3Ccircle cx='250' cy='320' r='4' fill='%23003366'/%3E%3Cline x1='200' y1='160' x2='350' y2='120' stroke='%23003366' stroke-width='0.5'/%3E%3Cline x1='350' y1='120' x2='500' y2='140' stroke='%23003366' stroke-width='0.5'/%3E%3Cline x1='500' y1='140' x2='600' y2='200' stroke='%23003366' stroke-width='0.5'/%3E%3Cline x1='600' y1='200' x2='580' y2='300' stroke='%23003366' stroke-width='0.5'/%3E%3C/svg%3E") no-repeat center/contain;
+  opacity:0.5;pointer-events:none;
+}
+
+/* LEFT: text */
+.hero-text{}
+.hero-badge{
+  display:inline-flex;align-items:center;gap:8px;
+  padding:6px 14px;border-radius:20px;margin-bottom:28px;
+  border:1px solid rgba(0,230,118,0.3);background:rgba(0,230,118,0.07);
+  font-size:12px;font-family:'JetBrains Mono',monospace;color:var(--green);
+}
+.hb-lock{font-size:13px}
+h1{
+  font-size:clamp(38px,5vw,66px);font-weight:900;line-height:1.05;
+  letter-spacing:-0.03em;margin-bottom:16px;
+}
+h1 strong{color:var(--green)}
+.hero-tagline{
+  font-size:clamp(18px,2.5vw,26px);font-weight:700;
+  color:var(--text);margin-bottom:18px;line-height:1.2;
+}
+.hero-desc{
+  font-size:15px;color:var(--muted);line-height:1.75;max-width:500px;margin-bottom:36px;
+}
+.hero-btns{display:flex;gap:14px;flex-wrap:wrap}
+.btn-get{
+  display:inline-flex;align-items:center;gap:9px;
+  padding:15px 32px;border-radius:9px;font-size:15px;font-weight:800;
+  background:linear-gradient(135deg,var(--green),var(--green2));
+  color:#04080f;text-decoration:none;letter-spacing:0.02em;
+  box-shadow:0 0 28px rgba(0,230,118,0.35);transition:all 0.2s;
+}
+.btn-get:hover{transform:translateY(-2px);box-shadow:0 6px 36px rgba(0,230,118,0.5)}
+.btn-learn{
+  display:inline-flex;align-items:center;gap:8px;
+  padding:14px 26px;border-radius:9px;font-size:14px;font-weight:600;
+  background:transparent;color:var(--text);
+  border:1px solid var(--border2);text-decoration:none;transition:all 0.2s;
+}
+.btn-learn:hover{border-color:rgba(0,230,118,0.4);color:var(--green)}
+
+/* RIGHT: firewall visual */
+.hero-visual{
+  display:flex;justify-content:center;align-items:center;
+  position:relative;min-height:400px;
+}
+
+/* glowing platform */
+.vis-platform{
+  position:absolute;bottom:30px;left:50%;transform:translateX(-50%);
+  width:400px;height:20px;border-radius:50%;
+  background:radial-gradient(ellipse,rgba(0,150,255,0.25),transparent 70%);
+  filter:blur(8px);
+}
+
+/* HACKER */
+.vis-hacker{
+  position:absolute;left:30px;top:50%;transform:translateY(-50%);
+  display:flex;flex-direction:column;align-items:center;gap:6px;
+  animation:hackerGlow 3s ease-in-out infinite;
+}
+@keyframes hackerGlow{0%,100%{filter:drop-shadow(0 0 8px rgba(255,60,60,0.5))}50%{filter:drop-shadow(0 0 18px rgba(255,60,60,0.9))}}
+.hacker-figure{font-size:52px;line-height:1}
+.laptop{font-size:28px;line-height:1}
+.hacker-label{font-size:9px;font-family:'JetBrains Mono',monospace;color:var(--red);opacity:0.7;letter-spacing:0.08em;text-transform:uppercase}
+
+/* ARROWS (attack) */
+.attack-arrows{
+  position:absolute;left:120px;top:50%;transform:translateY(-50%);
+  display:flex;flex-direction:column;gap:8px;
+}
+.arr{
+  display:flex;align-items:center;gap:0;
+  animation:arrowSlide 1.8s ease-in-out infinite;
+}
+.arr:nth-child(2){animation-delay:0.3s}
+.arr:nth-child(3){animation-delay:0.6s}
+@keyframes arrowSlide{0%,100%{opacity:0.4;transform:translateX(-4px)}50%{opacity:1;transform:translateX(4px)}}
+.arr-line{
+  width:60px;height:2px;
+  background:linear-gradient(90deg,transparent,var(--red));
+}
+.arr-head{
+  width:0;height:0;
+  border-top:5px solid transparent;
+  border-bottom:5px solid transparent;
+  border-left:10px solid var(--red);
+  filter:drop-shadow(0 0 4px var(--red));
+}
+
+/* FIREWALL WALL */
+.vis-wall{
+  position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);
+  display:flex;flex-direction:column;gap:4px;
+}
+.wall-row{display:flex;gap:4px;justify-content:center}
+.brick{
+  width:38px;height:18px;border-radius:3px;
+  background:linear-gradient(135deg,#1a4a8a,#0d3570);
+  border:1px solid rgba(0,150,255,0.25);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,0.05),0 0 6px rgba(0,80,200,0.3);
+  animation:brickPulse 4s ease-in-out infinite;
+}
+.brick:nth-child(even){animation-delay:0.4s}
+@keyframes brickPulse{0%,100%{border-color:rgba(0,150,255,0.2)}50%{border-color:rgba(0,150,255,0.5);box-shadow:inset 0 1px 0 rgba(255,255,255,0.05),0 0 10px rgba(0,100,255,0.4)}}
+/* flame at base */
+.flame-wrap{
+  position:absolute;bottom:-22px;left:50%;transform:translateX(-50%);
+  display:flex;gap:2px;
+}
+.flame{
+  font-size:22px;line-height:1;
+  animation:flicker 0.8s ease-in-out infinite alternate;
+}
+.flame:nth-child(2){animation-delay:0.15s;font-size:28px}
+.flame:nth-child(3){animation-delay:0.3s;font-size:20px}
+@keyframes flicker{0%{transform:scaleY(1) scaleX(1)}100%{transform:scaleY(1.2) scaleX(0.9)}}
+
+/* SHIELD (right side) */
+.vis-shield{
+  position:absolute;right:20px;top:50%;transform:translateY(-50%);
+  display:flex;flex-direction:column;align-items:center;gap:8px;
+  animation:shieldPulse 3s ease-in-out infinite;
+}
+@keyframes shieldPulse{0%,100%{filter:drop-shadow(0 0 12px rgba(0,230,118,0.4))}50%{filter:drop-shadow(0 0 28px rgba(0,230,118,0.75))}}
+.shield-svg{
+  width:100px;height:118px;position:relative;
+  display:flex;align-items:center;justify-content:center;
+}
+.shield-bg{
+  position:absolute;inset:0;
+  clip-path:polygon(50% 0%,100% 20%,100% 60%,50% 100%,0% 60%,0% 20%);
+  background:linear-gradient(160deg,rgba(0,230,118,0.25),rgba(0,150,80,0.1));
+  border:2px solid rgba(0,230,118,0.6);
+  animation:shieldBorder 2s ease-in-out infinite;
+}
+@keyframes shieldBorder{0%,100%{border-color:rgba(0,230,118,0.5)}50%{border-color:rgba(0,230,118,0.9)}}
+.shield-check{font-size:46px;position:relative;z-index:1;line-height:1;padding-top:6px}
+.shield-label{font-size:9px;font-family:'JetBrains Mono',monospace;color:var(--green);letter-spacing:0.1em;text-transform:uppercase}
+
+/* SAFE ARROWS (right of shield) */
+.safe-arrows{
+  position:absolute;right:-20px;top:50%;transform:translateY(-50%);
+  display:flex;flex-direction:column;gap:8px;
+}
+.sarr{
+  display:flex;align-items:center;gap:0;
+  animation:safeSlide 1.8s ease-in-out infinite;
+}
+.sarr:nth-child(2){animation-delay:0.25s}
+.sarr:nth-child(3){animation-delay:0.5s}
+@keyframes safeSlide{0%,100%{opacity:0.5;transform:translateX(0)}50%{opacity:1;transform:translateX(6px)}}
+.sarr-line{
+  width:50px;height:2px;
+  background:linear-gradient(90deg,var(--green),transparent);
+}
+.sarr-head{
+  width:0;height:0;
+  border-top:5px solid transparent;
+  border-bottom:5px solid transparent;
+  border-left:10px solid var(--green);
+  filter:drop-shadow(0 0 4px var(--green));
+}
+
+/* glow ring around wall */
+.wall-glow{
+  position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);
+  width:160px;height:160px;border-radius:50%;
+  border:1px solid rgba(0,150,255,0.1);
+  box-shadow:0 0 40px rgba(0,100,255,0.1),inset 0 0 40px rgba(0,100,255,0.05);
+  pointer-events:none;
+  animation:glowRing 3s ease-in-out infinite;
+}
+@keyframes glowRing{0%,100%{box-shadow:0 0 40px rgba(0,100,255,0.1)}50%{box-shadow:0 0 70px rgba(0,100,255,0.2)}}
+
+/* ══ 4 QUICK FEATURES ══ */
+.quick-feats{
+  position:relative;z-index:1;
+  display:grid;grid-template-columns:repeat(4,1fr);gap:0;
+  border-top:1px solid rgba(0,150,255,0.08);
+  border-bottom:1px solid rgba(0,150,255,0.08);
+}
+.qf{
+  display:flex;align-items:center;gap:14px;
+  padding:22px 28px;
+  border-right:1px solid rgba(0,150,255,0.08);
+  background:var(--panel);transition:background 0.2s;cursor:default;
+}
+.qf:last-child{border-right:none}
+.qf:hover{background:var(--panel2)}
+.qf-icon{
+  width:44px;height:44px;border-radius:10px;flex-shrink:0;
+  display:flex;align-items:center;justify-content:center;font-size:20px;
+}
+.qf-icon.b{background:rgba(30,144,255,0.1);border:1px solid rgba(30,144,255,0.2)}
+.qf-icon.g{background:rgba(0,230,118,0.1);border:1px solid rgba(0,230,118,0.2)}
+.qf-icon.p{background:rgba(156,95,255,0.1);border:1px solid rgba(156,95,255,0.2)}
+.qf-icon.a{background:rgba(255,170,0,0.1);border:1px solid rgba(255,170,0,0.2)}
+.qf-title{font-size:14px;font-weight:700;color:var(--text);margin-bottom:3px}
+.qf-desc{font-size:11px;color:var(--muted)}
+
+/* ══ HOW IT WORKS ══ */
+.hiw{
+  position:relative;z-index:1;
+  padding:80px 60px;text-align:center;
+  border-bottom:1px solid rgba(0,150,255,0.07);
+}
+.sec-label{font-size:11px;font-family:'JetBrains Mono',monospace;color:var(--green);letter-spacing:0.14em;text-transform:uppercase;margin-bottom:12px}
+.sec-title{font-size:clamp(28px,4vw,44px);font-weight:800;letter-spacing:-0.02em;margin-bottom:14px;line-height:1.1}
+.sec-title em{font-style:normal;color:var(--green)}
+.sec-sub{font-size:15px;color:var(--muted);max-width:480px;margin:0 auto 56px;line-height:1.65}
+.hiw-steps{
+  display:flex;align-items:flex-start;justify-content:center;gap:0;
+  position:relative;
+}
+/* connector line */
+.hiw-steps::before{
+  content:'';position:absolute;top:50px;left:15%;right:15%;height:2px;
+  background:linear-gradient(90deg,rgba(0,150,255,0.15),rgba(0,230,118,0.3),rgba(0,150,255,0.15));
+  z-index:0;
+}
+.step{
+  display:flex;flex-direction:column;align-items:center;gap:14px;
+  flex:1;position:relative;z-index:1;padding:0 16px;
+}
+.step-num-wrap{
+  width:62px;height:62px;border-radius:50%;
+  display:flex;align-items:center;justify-content:center;
+  background:var(--panel2);border:2px solid var(--border2);
+  position:relative;
+  box-shadow:0 0 20px rgba(0,100,200,0.2);
+  transition:all 0.2s;
+}
+.step-num-wrap::after{
+  content:'';position:absolute;inset:-4px;border-radius:50%;
+  border:1px solid rgba(0,150,255,0.15);
+}
+.step-icon{font-size:28px;line-height:1}
+.step-num{
+  position:absolute;top:-6px;right:-6px;
+  width:22px;height:22px;border-radius:50%;
+  background:linear-gradient(135deg,var(--blue),var(--blue2));
+  display:flex;align-items:center;justify-content:center;
+  font-size:11px;font-weight:800;color:#fff;font-family:'JetBrains Mono',monospace;
+  border:2px solid var(--bg);
+}
+.step-num.g{background:linear-gradient(135deg,var(--green),var(--green3))}
+.step-title{font-size:15px;font-weight:700;color:var(--text)}
+.step-desc{font-size:12px;color:var(--muted);line-height:1.6;max-width:160px;text-align:center}
+.step-arr{
+  align-self:center;margin-top:-30px;color:var(--muted);font-size:22px;
+  flex-shrink:0;width:30px;text-align:center;opacity:0.4;
+}
+
+/* ══ FEATURES GRID ══ */
+.feats{
+  position:relative;z-index:1;
+  padding:80px 60px;
+  border-bottom:1px solid rgba(0,150,255,0.07);
+}
+.feat-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:0}
+.fc{
+  background:var(--panel);border:1px solid var(--border);border-radius:14px;
+  padding:28px;position:relative;overflow:hidden;transition:all 0.25s;cursor:default;
+}
+.fc:hover{transform:translateY(-5px);box-shadow:0 20px 50px rgba(0,0,0,0.5)}
+.fc::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;opacity:0;transition:opacity 0.25s;background:var(--accent,var(--green))}
+.fc:hover::before{opacity:1}
+.fc.b{--accent:var(--blue)}.fc.b:hover{border-color:rgba(30,144,255,0.2)}
+.fc.p{--accent:var(--purple)}.fc.p:hover{border-color:rgba(156,95,255,0.2)}
+.fc.r{--accent:var(--red)}.fc.r:hover{border-color:rgba(255,59,59,0.2)}
+.fc.t{--accent:var(--cyan)}.fc.t:hover{border-color:rgba(0,207,255,0.2)}
+.fc.a{--accent:var(--amber)}.fc.a:hover{border-color:rgba(255,170,0,0.2)}
+.fc:hover{border-color:rgba(0,230,118,0.15)}
+.fi{width:50px;height:50px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:24px;margin-bottom:18px}
+.fi.g{background:rgba(0,230,118,0.08);border:1px solid rgba(0,230,118,0.2)}
+.fi.b{background:rgba(30,144,255,0.08);border:1px solid rgba(30,144,255,0.2)}
+.fi.p{background:rgba(156,95,255,0.08);border:1px solid rgba(156,95,255,0.2)}
+.fi.r{background:rgba(255,59,59,0.08);border:1px solid rgba(255,59,59,0.2)}
+.fi.t{background:rgba(0,207,255,0.08);border:1px solid rgba(0,207,255,0.2)}
+.fi.a{background:rgba(255,170,0,0.08);border:1px solid rgba(255,170,0,0.2)}
+.fc h3{font-size:15px;font-weight:700;margin-bottom:9px}
+.fc p{font-size:13px;color:var(--muted);line-height:1.65}
+.ftags{display:flex;flex-wrap:wrap;gap:5px;margin-top:14px}
+.ftag{font-size:9px;font-family:'JetBrains Mono',monospace;padding:3px 8px;border-radius:4px}
+.ftag.g{background:rgba(0,230,118,0.07);border:1px solid rgba(0,230,118,0.15);color:var(--green)}
+.ftag.b{background:rgba(30,144,255,0.07);border:1px solid rgba(30,144,255,0.15);color:var(--blue)}
+.ftag.p{background:rgba(156,95,255,0.07);border:1px solid rgba(156,95,255,0.15);color:var(--purple)}
+.ftag.r{background:rgba(255,59,59,0.07);border:1px solid rgba(255,59,59,0.15);color:var(--red)}
+
+/* ══ SECURITY LAYERS ══ */
+.security{
+  position:relative;z-index:1;
+  padding:80px 60px;
+  border-bottom:1px solid rgba(0,150,255,0.07);
+  display:flex;align-items:center;gap:70px;flex-wrap:wrap;justify-content:center;
+}
+.sec-visual{
+  flex-shrink:0;width:220px;height:220px;position:relative;
+  display:flex;align-items:center;justify-content:center;
+}
+.sv-ring{position:absolute;inset:0;border-radius:50%;border:1px solid rgba(0,230,118,0.12);animation:spin 25s linear infinite}
+.sv-ring2{position:absolute;inset:16px;border-radius:50%;border:1px dashed rgba(30,144,255,0.1);animation:spin 18s linear infinite reverse}
+.sv-center{
+  width:100px;height:100px;border-radius:50%;
+  background:radial-gradient(ellipse,rgba(0,230,118,0.12),rgba(0,230,118,0.03));
+  border:2px solid rgba(0,230,118,0.3);
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;
+  box-shadow:0 0 40px rgba(0,230,118,0.12);
+}
+.sv-num{font-size:32px;font-weight:900;font-family:'JetBrains Mono',monospace;color:var(--green);line-height:1}
+.sv-lbl{font-size:9px;font-family:'JetBrains Mono',monospace;color:var(--green);letter-spacing:0.1em;opacity:0.7;text-transform:uppercase}
+@keyframes spin{to{transform:rotate(360deg)}}
+/* orbiting badges */
+.orb{
+  position:absolute;width:auto;padding:3px 9px;border-radius:5px;
+  font-size:9px;font-family:'JetBrains Mono',monospace;font-weight:700;
+  display:flex;align-items:center;gap:4px;white-space:nowrap;
+}
+.orb.g{background:rgba(0,230,118,0.1);border:1px solid rgba(0,230,118,0.3);color:var(--green);top:4px;left:50%;transform:translateX(-50%)}
+.orb.b{background:rgba(30,144,255,0.1);border:1px solid rgba(30,144,255,0.3);color:var(--blue);right:-16px;top:50%;transform:translateY(-50%)}
+.orb.p{background:rgba(156,95,255,0.1);border:1px solid rgba(156,95,255,0.3);color:var(--purple);bottom:4px;left:50%;transform:translateX(-50%)}
+.orb.r{background:rgba(255,59,59,0.1);border:1px solid rgba(255,59,59,0.3);color:var(--red);left:-16px;top:50%;transform:translateY(-50%)}
+.orb-led{width:5px;height:5px;border-radius:50%;background:currentColor}
+.sec-content{max-width:520px}
+.layers-grid{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:24px}
+.layer{
+  display:flex;align-items:center;gap:10px;
+  padding:11px 14px;border-radius:8px;
+  background:var(--panel);border:1px solid var(--border);font-size:12px;
+  transition:all 0.2s;
+}
+.layer:hover{border-color:rgba(0,230,118,0.25);background:rgba(0,230,118,0.03)}
+.licon{font-size:16px;width:26px;text-align:center;flex-shrink:0}
+.lname{font-weight:600;color:var(--text);font-size:11px}
+.ldesc{font-size:10px;color:var(--muted);margin-top:1px}
+
+/* ══ STATS ══ */
+.stats{
+  position:relative;z-index:1;
+  display:grid;grid-template-columns:repeat(4,1fr);gap:0;
+  border-bottom:1px solid rgba(0,150,255,0.07);
+  background:var(--panel);
+}
+.sb{
+  padding:40px 24px;text-align:center;
+  border-right:1px solid var(--border);position:relative;overflow:hidden;
+}
+.sb:last-child{border-right:none}
+.sb::before{
+  content:'';position:absolute;top:0;left:50%;transform:translateX(-50%);
+  width:60%;height:1px;background:linear-gradient(90deg,transparent,var(--green),transparent);
+}
+.snum{
+  font-size:38px;font-weight:900;font-family:'JetBrains Mono',monospace;line-height:1;margin-bottom:8px;
+  background:linear-gradient(135deg,var(--green),var(--cyan));
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;
+}
+.sdesc{font-size:12px;color:var(--muted);line-height:1.5}
+
+/* ══ CTA ══ */
+.cta{
+  position:relative;z-index:1;
+  margin:60px;padding:70px 60px;
+  background:var(--panel);
+  border:1px solid rgba(0,230,118,0.1);border-radius:20px;
+  text-align:center;overflow:hidden;
+}
+.cta::before{
+  content:'';position:absolute;top:-80px;left:50%;transform:translateX(-50%);
+  width:600px;height:300px;border-radius:50%;
+  background:radial-gradient(ellipse,rgba(0,230,118,0.08),transparent 70%);pointer-events:none;
+}
+.cta h2{font-size:clamp(28px,4vw,46px);font-weight:900;margin-bottom:14px;letter-spacing:-0.02em;position:relative}
+.cta h2 em{font-style:normal;color:var(--green)}
+.cta p{font-size:16px;color:var(--muted);max-width:460px;margin:0 auto 36px;line-height:1.65;position:relative}
+.cta-btns{display:flex;gap:16px;justify-content:center;flex-wrap:wrap;position:relative}
+.cta-note{font-size:12px;color:var(--dim);font-family:'JetBrains Mono',monospace;margin-top:16px}
+
+/* ══ FOOTER ══ */
+footer{
+  position:relative;z-index:1;
+  border-top:1px solid rgba(0,150,255,0.07);
+  padding:28px 60px;
+  display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:14px;
+}
+.fl{display:flex;align-items:center;gap:10px}
+.fl-s{width:28px;height:28px;border-radius:7px;background:linear-gradient(135deg,var(--green),var(--green3));display:flex;align-items:center;justify-content:center;font-size:14px;color:#04080f;font-weight:900}
+.fl-n{font-size:14px;font-weight:700}
+.fl-n em{font-style:normal;color:var(--green)}
+.fl-sub{font-size:10px;color:var(--muted);margin-top:2px;font-family:'JetBrains Mono',monospace}
+.f-links{display:flex;gap:24px}
+.f-links a{font-size:12px;color:var(--muted);text-decoration:none;transition:color 0.15s}
+.f-links a:hover{color:var(--text)}
+.f-right{display:flex;flex-direction:column;align-items:flex-end;gap:6px}
+.f-sys{display:flex;align-items:center;gap:7px;font-size:12px;color:var(--green);font-family:'JetBrains Mono',monospace}
+.f-led{width:7px;height:7px;border-radius:50%;background:var(--green);animation:blink 1.5s infinite}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:0.4}}
+.f-copy{font-size:11px;color:var(--dim);font-family:'JetBrains Mono',monospace}
+.f-tags{display:flex;gap:6px;flex-wrap:wrap;margin-top:4px;justify-content:flex-end}
+.f-tag{font-size:9px;padding:2px 9px;border-radius:10px;border:1px solid var(--border2);color:var(--dim);font-family:'JetBrains Mono',monospace}
+
+/* ══ RESPONSIVE ══ */
+@media(max-width:1024px){
+  nav{padding:0 24px}
+  .hero{grid-template-columns:1fr;padding:100px 32px 50px;text-align:center}
+  .hero-desc{margin:0 auto 36px}
+  .hero-btns{justify-content:center}
+  .hero-visual{min-height:300px}
+  .vis-hacker{left:10px}.vis-shield{right:10px}
+  .quick-feats{grid-template-columns:1fr 1fr}
+  .feat-grid{grid-template-columns:1fr 1fr}
+  .feats,.hiw,.security,.stats{padding:50px 32px}
+  .cta{margin:30px 32px;padding:50px 32px}
+  footer{padding:24px 32px}
+  .stats{grid-template-columns:1fr 1fr}
+  .sb:nth-child(2){border-right:none}.sb:nth-child(3){border-top:1px solid var(--border)}
+}
+@media(max-width:650px){
+  h1{font-size:34px}
+  .hero-visual{min-height:220px}
+  .vis-hacker{display:none}.attack-arrows{display:none}
+  .safe-arrows{display:none}
+  .wall-row{gap:3px}.brick{width:28px;height:14px}
+  .quick-feats{grid-template-columns:1fr}
+  .feat-grid{grid-template-columns:1fr}
+  .layers-grid{grid-template-columns:1fr}
+  .stats{grid-template-columns:1fr 1fr}
+  .hiw-steps{flex-direction:column;align-items:center;gap:24px}
+  .hiw-steps::before{display:none}
+  .step-arr{display:none}
+  footer{flex-direction:column;align-items:flex-start}
+  .f-right{align-items:flex-start}
+  .cta{margin:20px;padding:36px 20px}
+}
+</style>
+</head>
+<body>
+<div class="bg-world"></div>
+<div class="bg-circuit"></div>
+<div class="bg-dots"></div>
+
+<!-- ═══ NAV ═══ -->
+<nav>
+  <div class="nav-left">
+    <div class="nav-shield">🛡</div>
+    <div>
+      <div class="nav-brand">UFW <em>Sentinel</em></div>
+      <div class="nav-sub">Smart Firewall Monitor &amp; Protection</div>
+    </div>
+  </div>
+  <div class="nav-mid">
+    <a class="nav-link active" href="#">🏠 Home</a>
+    <a class="nav-link" href="#features">🛡️ Features</a>
+    <a class="nav-link" href="#hiw">❓ How It Works</a>
+    <a class="nav-link" href="#about">ℹ️ About</a>
+  </div>
+  <a class="nav-cta" href="/login">👤 Login →</a>
+</nav>
+
+<!-- ═══ HERO ═══ -->
+<section class="hero">
+  <!-- LEFT TEXT -->
+  <div class="hero-text">
+    <div class="hero-badge"><span class="hb-lock">🔒</span> Advanced Security for Your Linux System</div>
+    <h1>UFW <strong>Sentinel</strong></h1>
+    <div class="hero-tagline">Monitor. Protect. Stay Secure.</div>
+    <p class="hero-desc">
+      A modern and easy-to-use dashboard for managing UFW firewall with real-time monitoring, instant alerts and smart protection.
+    </p>
+    <div class="hero-btns">
+      <a class="btn-get" href="/login">🚀 Get Started →</a>
+      <a class="btn-learn" href="#features">📖 Learn More</a>
+    </div>
+  </div>
+
+  <!-- RIGHT VISUAL: Hacker → Firewall → Shield ✓ → Safe -->
+  <div class="hero-visual">
+    <div class="vis-platform"></div>
+    <div class="wall-glow"></div>
+
+    <!-- HACKER -->
+    <div class="vis-hacker">
+      <div class="hacker-figure">🥷</div>
+      <div class="laptop">💻</div>
+      <div class="hacker-label">Attacker</div>
+    </div>
+
+    <!-- ATTACK ARROWS (red) -->
+    <div class="attack-arrows">
+      <div class="arr"><div class="arr-line"></div><div class="arr-head"></div></div>
+      <div class="arr"><div class="arr-line"></div><div class="arr-head"></div></div>
+      <div class="arr"><div class="arr-line"></div><div class="arr-head"></div></div>
+    </div>
+
+    <!-- FIREWALL WALL -->
+    <div class="vis-wall">
+      <div class="wall-row">
+        <div class="brick"></div><div class="brick"></div><div class="brick"></div><div class="brick"></div>
+      </div>
+      <div class="wall-row" style="margin-left:19px">
+        <div class="brick"></div><div class="brick"></div><div class="brick"></div>
+      </div>
+      <div class="wall-row">
+        <div class="brick"></div><div class="brick"></div><div class="brick"></div><div class="brick"></div>
+      </div>
+      <div class="wall-row" style="margin-left:19px">
+        <div class="brick"></div><div class="brick"></div><div class="brick"></div>
+      </div>
+      <div class="wall-row">
+        <div class="brick"></div><div class="brick"></div><div class="brick"></div><div class="brick"></div>
+      </div>
+      <div class="flame-wrap">
+        <div class="flame">🔥</div>
+        <div class="flame">🔥</div>
+        <div class="flame">🔥</div>
+      </div>
+    </div>
+
+    <!-- SHIELD ✓ -->
+    <div class="vis-shield">
+      <div class="shield-svg">
+        <div class="shield-bg"></div>
+        <div class="shield-check">✅</div>
+      </div>
+      <div class="shield-label">PROTECTED</div>
+    </div>
+
+    <!-- SAFE ARROWS (green) -->
+    <div class="safe-arrows">
+      <div class="sarr"><div class="sarr-line"></div><div class="sarr-head"></div></div>
+      <div class="sarr"><div class="sarr-line"></div><div class="sarr-head"></div></div>
+      <div class="sarr"><div class="sarr-line"></div><div class="sarr-head"></div></div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══ 4 QUICK FEATURES ═══ -->
+<div class="quick-feats">
+  <div class="qf">
+    <div class="qf-icon b">🛡️</div>
+    <div>
+      <div class="qf-title">Real-time Monitoring</div>
+      <div class="qf-desc">Track firewall status instantly</div>
+    </div>
+  </div>
+  <div class="qf">
+    <div class="qf-icon g">🔔</div>
+    <div>
+      <div class="qf-title">Smart Alerts</div>
+      <div class="qf-desc">Get notified on suspicious activity</div>
+    </div>
+  </div>
+  <div class="qf">
+    <div class="qf-icon p">📊</div>
+    <div>
+      <div class="qf-title">Easy Management</div>
+      <div class="qf-desc">Control rules with a simple UI</div>
+    </div>
+  </div>
+  <div class="qf">
+    <div class="qf-icon a">⚡</div>
+    <div>
+      <div class="qf-title">Enhanced Security</div>
+      <div class="qf-desc">Block threats and stay safe</div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ HOW IT WORKS ═══ -->
+<section class="hiw" id="hiw">
+  <div class="sec-label">Step by Step</div>
+  <h2 class="sec-title">How It <em>Works</em></h2>
+  <p class="sec-sub">Get your firewall under control in four simple steps — no terminal required.</p>
+
+  <div class="hiw-steps">
+    <div class="step">
+      <div class="step-num-wrap">
+        <div class="step-icon">🐧</div>
+        <div class="step-num">1</div>
+      </div>
+      <div class="step-title">Login</div>
+      <div class="step-desc">Access your dashboard with secure credentials</div>
+    </div>
+    <div class="step-arr">→</div>
+    <div class="step">
+      <div class="step-num-wrap">
+        <div class="step-icon">🧱</div>
+        <div class="step-num">2</div>
+      </div>
+      <div class="step-title">Monitor</div>
+      <div class="step-desc">Check firewall status and blocked attempts</div>
+    </div>
+    <div class="step-arr">→</div>
+    <div class="step">
+      <div class="step-num-wrap">
+        <div class="step-icon">⚙️</div>
+        <div class="step-num">3</div>
+      </div>
+      <div class="step-title">Manage</div>
+      <div class="step-desc">Add or modify firewall rules easily</div>
+    </div>
+    <div class="step-arr">→</div>
+    <div class="step">
+      <div class="step-num-wrap">
+        <div class="step-icon">✅</div>
+        <div class="step-num g">4</div>
+      </div>
+      <div class="step-title">Stay Secure</div>
+      <div class="step-desc">Your system is now protected</div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══ FEATURES ═══ -->
+<section class="feats" id="features">
+  <div class="sec-label" style="text-align:center">Capabilities</div>
+  <h2 class="sec-title" style="text-align:center;margin-bottom:12px">Everything to Secure Your System</h2>
+  <p class="sec-sub" style="text-align:center;margin-bottom:40px">25+ modules covering monitoring, detection, management and automation.</p>
+  <div class="feat-grid">
+    <div class="fc">
+      <div class="fi g">🛡️</div>
+      <h3>Firewall Rule Manager</h3>
+      <p>Add, delete and toggle UFW rules visually. Protocol tagging, port ranges, direction control — full UFW coverage via a clean table UI.</p>
+      <div class="ftags"><span class="ftag g">UFW</span><span class="ftag g">IPv4</span><span class="ftag g">IPv6</span></div>
+    </div>
+    <div class="fc b">
+      <div class="fi b">📊</div>
+      <h3>Real-Time Log Stream</h3>
+      <p>WebSocket-powered live logs from UFW with colour-coded allow / deny / limit events. Zero latency, always live.</p>
+      <div class="ftags"><span class="ftag b">WebSocket</span><span class="ftag b">SocketIO</span></div>
+    </div>
+    <div class="fc p">
+      <div class="fi p">🧠</div>
+      <h3>AI Threat Analysis</h3>
+      <p>Pattern-based detection flags malicious IPs automatically. Threat scoring, ranked alerts, and one-click blocking.</p>
+      <div class="ftags"><span class="ftag p">AI</span><span class="ftag p">Auto-Block</span></div>
+    </div>
+    <div class="fc r">
+      <div class="fi r">🚫</div>
+      <h3>IP Blocklist Manager</h3>
+      <p>Maintain a persistent IP blocklist with bulk import, search, notes and instant UFW deny-rule creation.</p>
+      <div class="ftags"><span class="ftag r">Blocklist</span><span class="ftag r">Bulk Import</span></div>
+    </div>
+    <div class="fc t">
+      <div class="fi t">🔍</div>
+      <h3>Port Scanner</h3>
+      <p>Scan local or remote hosts for open ports. Identify exposed services before attackers do, with service-name resolution.</p>
+      <div class="ftags"><span class="ftag" style="background:rgba(0,207,255,0.07);border:1px solid rgba(0,207,255,0.15);color:var(--cyan)">Scanner</span></div>
+    </div>
+    <div class="fc a">
+      <div class="fi a">📈</div>
+      <h3>Traffic Analytics</h3>
+      <p>Chart.js visualisations for network activity, blocked counts over time, and GeoIP heatmaps updated live.</p>
+      <div class="ftags"><span class="ftag" style="background:rgba(255,170,0,0.07);border:1px solid rgba(255,170,0,0.15);color:var(--amber)">Chart.js</span><span class="ftag" style="background:rgba(255,170,0,0.07);border:1px solid rgba(255,170,0,0.15);color:var(--amber)">GeoIP</span></div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══ SECURITY LAYERS ═══ -->
+<section class="security" id="security">
+  <div class="sec-visual">
+    <div class="sv-ring"></div>
+    <div class="sv-ring2"></div>
+    <div class="sv-center">
+      <div class="sv-num">17</div>
+      <div class="sv-lbl">Layers</div>
+    </div>
+    <div class="orb g"><div class="orb-led"></div>CSRF Guard</div>
+    <div class="orb b"><div class="orb-led"></div>RBAC</div>
+    <div class="orb p"><div class="orb-led"></div>PBKDF2</div>
+    <div class="orb r"><div class="orb-led"></div>Rate Limit</div>
+  </div>
+  <div class="sec-content">
+    <div class="sec-label">Built-in Protection</div>
+    <h2 class="sec-title" style="font-size:clamp(26px,3.5vw,40px);margin-bottom:12px">17 Independent<br>Security Layers</h2>
+    <p style="font-size:14px;color:var(--muted);line-height:1.7">Every action passes through independent security checks before any UFW command is executed.</p>
+    <div class="layers-grid">
+      <div class="layer"><div class="licon">🔑</div><div><div class="lname">PBKDF2-SHA256</div><div class="ldesc">Password hashing</div></div></div>
+      <div class="layer"><div class="licon">🛡️</div><div><div class="lname">CSRF Tokens</div><div class="ldesc">Request forgery guard</div></div></div>
+      <div class="layer"><div class="licon">👤</div><div><div class="lname">RBAC</div><div class="ldesc">Role-based access</div></div></div>
+      <div class="layer"><div class="licon">⏱️</div><div><div class="lname">Rate Limiting</div><div class="ldesc">Brute-force block</div></div></div>
+      <div class="layer"><div class="licon">🔒</div><div><div class="lname">Secure Sessions</div><div class="ldesc">HTTPOnly + SameSite</div></div></div>
+      <div class="layer"><div class="licon">🧹</div><div><div class="lname">Input Sanitisation</div><div class="ldesc">Injection prevention</div></div></div>
+      <div class="layer"><div class="licon">📋</div><div><div class="lname">Audit Logging</div><div class="ldesc">Full action trail</div></div></div>
+      <div class="layer"><div class="licon">🚦</div><div><div class="lname">CMD Allowlist</div><div class="ldesc">Safe UFW subprocess</div></div></div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══ STATS ═══ -->
+<div class="stats">
+  <div class="sb"><div class="snum">25+</div><div class="sdesc">Firewall management modules</div></div>
+  <div class="sb"><div class="snum">17</div><div class="sdesc">Independent security layers</div></div>
+  <div class="sb"><div class="snum">0ms</div><div class="sdesc">Delay — real-time WebSocket logs</div></div>
+  <div class="sb"><div class="snum">100%</div><div class="sdesc">Local — no cloud, no telemetry</div></div>
+</div>
+
+<!-- ═══ CTA ═══ -->
+<section id="about">
+  <div class="cta">
+    <h2>Your Firewall.<br><em>Under Your Control.</em></h2>
+    <p>UFW Sentinel runs entirely on your machine. No subscriptions, no data sharing — just you and your firewall.</p>
+    <div class="cta-btns">
+      <a class="btn-get" href="/login">🚀 Get Started →</a>
+      <a class="btn-learn" href="/login">Sign In →</a>
+    </div>
+    <div class="cta-note">⚡ No cloud · No telemetry · 100% local · Open source</div>
+  </div>
+</section>
+
+<!-- ═══ FOOTER ═══ -->
+<footer>
+  <div class="fl">
+    <div class="fl-s">🛡</div>
+    <div>
+      <div class="fl-n">UFW <em>Sentinel</em></div>
+      <div class="fl-sub">Smart Firewall Monitor &amp; Protection</div>
+    </div>
+  </div>
+  <div class="f-links">
+    <a href="#">Home</a>
+    <a href="#features">Features</a>
+    <a href="#hiw">How It Works</a>
+    <a href="#about">About</a>
+    <a href="/login">Contact</a>
+  </div>
+  <div class="f-right">
+    <div class="f-sys"><div class="f-led"></div>System Online</div>
+    <div class="f-copy">© 2025 UFW Sentinel. All rights reserved.</div>
+    <div class="f-tags">
+      <div class="f-tag">Flask</div>
+      <div class="f-tag">Python 3</div>
+      <div class="f-tag">WebSocket</div>
+      <div class="f-tag">Chart.js</div>
+      <div class="f-tag">UFW</div>
+      <div class="f-tag">Linux</div>
+    </div>
+  </div>
+</footer>
+
+</body>
+</html>

@@ -25,7 +25,8 @@ import subprocess, re, sqlite3, os, json, csv, io, logging, secrets, traceback
 from datetime import datetime, timedelta
 from functools import wraps
 from flask import (Flask, jsonify, request, render_template,
-                   session, g, make_response, send_file,has_request_context)
+                   session, g, make_response, send_file, has_request_context,
+                   redirect, url_for)
 from werkzeug.security import generate_password_hash, check_password_hash
 import smtplib
 from email.mime.text    import MIMEText
@@ -139,7 +140,11 @@ def require_login(f):
     @wraps(f)
     def decorated(*a, **kw):
         if "user_id" not in session:
-            return jsonify({"error": "Login required", "redirect": "/login"}), 401
+            # Browser page requests should go to login.
+            # API requests should receive a JSON authentication error.
+            if request.path.startswith("/api/") or request.is_json:
+                return jsonify({"error": "Login required", "redirect": "/login"}), 401
+            return redirect(url_for("login_page"))
         session.modified = True
         return f(*a, **kw)
     return decorated
@@ -303,6 +308,19 @@ def security_headers(response):
 def login_page():
     return render_template("login.html")
 
+# ============================================================
+#  LANDING PAGE — modern marketing page → login → dashboard
+# ============================================================
+@app.route("/")
+@app.route("/landing")
+@app.route("/home")
+def landing_page():
+    """Modern landing page. Redirects to dashboard if already logged in."""
+    if session.get("user_id"):
+        return redirect(url_for("index"))
+    return render_template("landing.html")
+
+
 @app.route("/api/login", methods=["POST"])
 def api_login():
     if HAS_LIMITER:
@@ -363,7 +381,7 @@ def api_csrf_token():
 # ============================================================
 #  MAIN PAGE
 # ============================================================
-@app.route("/")
+@app.route("/dashboard")
 @require_login
 def index():
     return render_template("index.html", csrf_token=generate_csrf())

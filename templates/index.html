@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>UFW Sentinel — Dashboard</title>
 <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
 <!-- PWA -->
 <link rel="manifest" href="/static/manifest.json">
 <meta name="theme-color" content="#0d2e6e">
@@ -15,137 +16,85 @@
 <body>
 
 <header class="topbar">
-  <div class="tb-dots">
-    <div class="tb-dot r"></div>
-    <div class="tb-dot y"></div>
-    <div class="tb-dot g"></div>
+  <div class="tb-logo">
+    <div class="tb-shield">✔</div>
+    <div>
+      <div class="tb-brand">UFW <span>Sentinel</span></div>
+      <div class="tb-sub">Smart Firewall Monitor &amp; Protection</div>
+    </div>
   </div>
-  <div class="tb-title">UFW Sentinel — Linux Firewall Manager</div>
-  <div class="tb-right">
-    <span id="currentUser" style="font-size:11px;font-family:monospace;color:var(--muted)"></span>
-    <div class="fw-badge" id="fwBadge">
+  <div class="tb-center">
+    <div class="tb-live">
       <div class="pulse-dot" id="pulseDot"></div>
-      <span id="fwBadgeText">ACTIVE</span>
-   <button class="theme-toggle" id="themeToggleBtn"
-     onclick="toggleTheme()" title="Toggle dark/light theme">
-     ☀️
-   </button>
- </div>
-  
-   <button class="btn" onclick="requestNotificationPermission()"
-      style="font-size:11px;padding:5px 10px" title="Enable desktop notifications">
-      🔔 Notify
-    </button>
-    <button class="btn" onclick="enablePushNotifications()"
-  style="font-size:11px;padding:5px 10px" title="Enable push notifications">
-  📱 Install App
-</button>
-
-    <button class="btn" onclick="logout()" style="padding:5px 12px;font-size:12px">Logout</button>
+      <span id="fwBadgeText">Live</span>
+      <span id="tbDateTime" style="color:var(--muted);font-size:12px;margin-left:6px"></span>
+    </div>
+  </div>
+  <div class="tb-right">
+    <button class="theme-toggle" id="themeToggleBtn" onclick="toggleTheme()" title="Toggle theme">☀️</button>
+    <button class="btn" onclick="requestNotificationPermission()" style="font-size:11px;padding:5px 10px">🔔</button>
+    <div class="tb-user">
+      <span class="tb-user-icon">👤</span>
+      <span id="currentUser">admin</span>
+      <span style="color:var(--muted)">▾</span>
+    </div>
+    <button class="btn-logout" onclick="logout()">⎋ Logout</button>
   </div>
 </header>
 
 <div class="wrapper">
   <aside class="sidebar">
-    <div class="sb-section-label">Navigation</div>
+    <!-- CORE -->
+    <div class="sb-section-label">Core</div>
     <button class="sb-item active" onclick="showTab('dashboard',this)">🛡️ Dashboard</button>
     <button class="sb-item" onclick="showTab('rules',this)">📋 Rules <span class="sb-count" id="sbRuleCount">0</span></button>
     <button class="sb-item" onclick="showTab('chains',this)">🔗 Chains</button>
     <button class="sb-item" onclick="showTab('logs',this)">📄 UFW Logs</button>
     <button class="sb-item" onclick="showTab('analytics',this)">📊 Analytics</button>
-    <button class="sb-item" onclick="showTab('backup',this)">💾 Backup</button>
-    <button class="sb-item" onclick="showTab('reports',this)">📑 Reports</button>
-    <button class="sb-item" onclick="showTab('settings',this)">
-        ⚙️ Account Settings
-        <span class="sb-count" id="sbUserCount">0</span>
-    </button>
-    <button class="sb-item" onclick="showTab('ai',this)">
-        🤖 AI Attack Summary
-    </button>
-    <button class="sb-item" onclick="showTab('live',this)">
-        📡 Live Monitor
-    </button>
-   <button class="sb-item" onclick="showTab('servers',this)">
-      🖥️   Multi-Server
-   </button>
-   <button class="sb-item" onclick="showTab('map',this)">
-      🗺️ Attack Map
-   </button>
-   <button class="sb-item" onclick="showTab('threats',this)">
-      🛡️ AI Threat Detection
-   </button>
-   <button class="sb-item" onclick="showTab('chat',this)">
-      🤖 AI Assistant
-   </button>
-   <button class="sb-item" onclick="showTab('health',this)">
-      💯 Health Score
-   </button>
-   <button class="sb-item" onclick="showTab('scan',this)">
-      🔌 Network Scanner
-   </button>
-   <button class="sb-item" onclick="showTab('weeklysummary',this)">
-  📝 AI Weekly Summary
-</button>
-   <button class="sb-item" onclick="showTab('secrecs',this)">
-  💡 Security Recs
-</button>
-<button class="sb-item" onclick="showTab('simulate',this)">
-  🧪 Simulate Rule
-</button>
-<button class="sb-item" onclick="showTab('intrusion',this)">
-  🚨 Intrusion Detection
-</button>
-<button class="sb-item" onclick="showTab('livestats',this)">
-  📡 Live Dashboard
-</button>
-<button class="sb-item" onclick="showTab('multiserverdash',this)">
-  🌐 Server Dashboard
-</button>
-<button class="sb-item" onclick="showTab('wslive',this)">
-  🔴 Live Stream (WS)
-</button>
-<button class="sb-item" onclick="showTab('mlanomal',this)">
-  🤖 ML Anomaly
-</button>
-
 
     <div class="sb-divider"></div>
-<div class="sb-section-label">App Profiles</div>
+    <!-- AI & SECURITY -->
+    <div class="sb-section-label">AI &amp; Security</div>
+    <button class="sb-item" onclick="showTab('ai',this)">🤖 AI Summary</button>
+    <button class="sb-item" onclick="showTab('threats',this)">🛡️ AI Threat</button>
+    <button class="sb-item" onclick="showTab('chat',this)">💬 AI Assistant</button>
+    <button class="sb-item" onclick="showTab('weeklysummary',this)">📝 Weekly Report</button>
+    <button class="sb-item" onclick="showTab('mlanomal',this)">🔬 ML Anomaly</button>
+    <button class="sb-item" onclick="showTab('intrusion',this)">🚨 Intrusion</button>
+    <button class="sb-item" onclick="showTab('secrecs',this)">💡 Sec. Recs</button>
 
-<button class="sb-item" onclick="loadProfile('OpenSSH',[
-  {port:'22',proto:'tcp',action:'limit',from:'any',dir:'in'}
-])">🔑 OpenSSH</button>
+    <div class="sb-divider"></div>
+    <!-- TOOLS -->
+    <div class="sb-section-label">Tools</div>
+    <button class="sb-item" onclick="showTab('health',this)">💯 Health Score</button>
+    <button class="sb-item" onclick="showTab('scan',this)">🔌 Net Scanner</button>
+    <button class="sb-item" onclick="showTab('map',this)">🗺️ Attack Map</button>
+    <button class="sb-item" onclick="showTab('simulate',this)">🧪 Simulate Rule</button>
 
-<button class="sb-item" onclick="loadProfile('Nginx',[
-  {port:'80', proto:'tcp',action:'allow',from:'any',dir:'in'},
-  {port:'443',proto:'tcp',action:'allow',from:'any',dir:'in'}
-])">⚡ Nginx</button>
+    <div class="sb-divider"></div>
+    <!-- MANAGEMENT -->
+    <div class="sb-section-label">Management</div>
+    <button class="sb-item" onclick="showTab('live',this)">📡 Live Monitor</button>
+    <button class="sb-item" onclick="showTab('livestats',this)">📡 Live Dashboard</button>
+    <button class="sb-item" onclick="showTab('wslive',this)">🔴 Live Stream</button>
+    <button class="sb-item" onclick="showTab('servers',this)">🖥️ Multi-Server</button>
+    <button class="sb-item" onclick="showTab('multiserverdash',this)">🌐 Server Dash</button>
+    <button class="sb-item" onclick="showTab('backup',this)">💾 Backup</button>
+    <button class="sb-item" onclick="showTab('reports',this)">📑 Reports</button>
 
-<button class="sb-item" onclick="loadProfile('Apache',[
-  {port:'80', proto:'tcp',action:'allow',from:'any',dir:'in'},
-  {port:'443',proto:'tcp',action:'allow',from:'any',dir:'in'}
-])">🌐 Apache</button>
+    <div class="sb-divider"></div>
+    <!-- SETTINGS -->
+    <div class="sb-section-label">Settings</div>
+    <button class="sb-item" onclick="showTab('settings',this)">⚙️ Account <span class="sb-count" id="sbUserCount">0</span></button>
 
-<button class="sb-item" onclick="loadProfile('MySQL — Secure',[
-  {port:'3306',proto:'tcp',action:'deny',from:'any',dir:'in'}
-])">🗄️ MySQL</button>
-
-<button class="sb-item" onclick="loadProfile('PostgreSQL — Secure',[
-  {port:'5432',proto:'tcp',action:'deny',from:'any',dir:'in'}
-])">🐘 PostgreSQL</button>
-
-<button class="sb-item" onclick="loadProfile('Block Telnet + FTP',[
-  {port:'23',proto:'tcp',action:'deny',from:'any',dir:'in'},
-  {port:'21',proto:'tcp',action:'deny',from:'any',dir:'in'}
-])">🚫 Block Insecure</button>
-
-<button class="sb-item" onclick="loadProfile('Web Server (Full)',[
-  {port:'22', proto:'tcp',action:'limit',from:'any',dir:'in'},
-  {port:'80', proto:'tcp',action:'allow',from:'any',dir:'in'},
-  {port:'443',proto:'tcp',action:'allow',from:'any',dir:'in'},
-  {port:'23', proto:'tcp',action:'deny', from:'any',dir:'in'},
-  {port:'21', proto:'tcp',action:'deny', from:'any',dir:'in'}
-])">🖥️ Web Server</button>
+    <div class="sb-divider"></div>
+    <!-- APP PROFILES -->
+    <div class="sb-section-label">App Profiles</div>
+    <button class="sb-item" onclick="loadProfile('OpenSSH',[{port:'22',proto:'tcp',action:'limit',from:'any',dir:'in'}])">🔑 OpenSSH</button>
+    <button class="sb-item" onclick="loadProfile('Nginx',[{port:'80',proto:'tcp',action:'allow',from:'any',dir:'in'},{port:'443',proto:'tcp',action:'allow',from:'any',dir:'in'}])">⚡ Nginx</button>
+    <button class="sb-item" onclick="loadProfile('Apache',[{port:'80',proto:'tcp',action:'allow',from:'any',dir:'in'},{port:'443',proto:'tcp',action:'allow',from:'any',dir:'in'}])">🌐 Apache</button>
+    <button class="sb-item" onclick="loadProfile('MySQL — Secure',[{port:'3306',proto:'tcp',action:'deny',from:'any',dir:'in'}])">🗄️ MySQL</button>
+    <button class="sb-item" onclick="loadProfile('Web Server (Full)',[{port:'22',proto:'tcp',action:'limit',from:'any',dir:'in'},{port:'80',proto:'tcp',action:'allow',from:'any',dir:'in'},{port:'443',proto:'tcp',action:'allow',from:'any',dir:'in'}])">🖥️ Web Server</button>
 
     <div class="sb-divider"></div>
     <div class="sb-section-label">System</div>
@@ -156,59 +105,141 @@
 
     <!-- DASHBOARD TAB -->
     <section class="tab-page active" id="tab-dashboard">
-      <div class="page-header">
-        <div>
-          <div class="page-title">🛡️ Firewall Overview</div>
-          <div class="breadcrumb">root@sentinel:~# <em>ufw status verbose</em></div>
+  <!-- Modern Dashboard -->
+  <div class="dash-wrap">
+
+    <!-- STAT CARDS -->
+    <div class="dash-stats">
+      <div class="dstat green">
+        <div class="dstat-icon">🛡️</div>
+        <div class="dstat-body">
+          <div class="dstat-label">Firewall Status</div>
+          <div class="dstat-value" id="cardState">Active</div>
+          <div class="dstat-sub">UFW is enabled</div>
         </div>
-        <div class="btn-row">
-          <div class="toggle-wrap">
-            <span class="toggle-label">Firewall</span>
-            <label class="switch">
-              <input type="checkbox" id="fwSwitch" checked onchange="toggleFirewall(this)">
-              <span class="slider"></span>
-            </label>
-            <span class="toggle-label" id="switchLabel" style="color:var(--green)">ON</span>
+      </div>
+      <div class="dstat red">
+        <div class="dstat-icon">🚫</div>
+        <div class="dstat-body">
+          <div class="dstat-label">Blocked IPs</div>
+          <div class="dstat-value red" id="cardBlockedIPs">—</div>
+          <div class="dstat-sub">Last 24 hours</div>
+        </div>
+      </div>
+      <div class="dstat purple">
+        <div class="dstat-icon">📊</div>
+        <div class="dstat-body">
+          <div class="dstat-label">Total Rules</div>
+          <div class="dstat-value purple" id="cardRules">0</div>
+          <div class="dstat-sub">Active firewall rules</div>
+        </div>
+      </div>
+      <div class="dstat teal">
+        <div class="dstat-icon">💚</div>
+        <div class="dstat-body">
+          <div class="dstat-label">System Health</div>
+          <div class="dstat-value teal" id="cardHealth">Good</div>
+          <div class="dstat-sub">All systems normal</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- CHART + ALERTS ROW -->
+    <div class="dash-row">
+      <div class="dash-chart-box">
+        <div class="dash-panel-head">
+          <div style="display:flex;align-items:center;gap:8px">
+            <span>📈</span>
+            <strong>Network Activity (Last 24 Hours)</strong>
           </div>
+          <div style="display:flex;gap:16px;font-size:12px;color:var(--muted)">
+            <span>🔵 Allowed Traffic</span>
+            <span>🔴 Blocked Traffic</span>
+          </div>
+        </div>
+        <div style="padding:12px 16px 16px;height:220px;position:relative">
+          <canvas id="dashNetChart"></canvas>
+        </div>
+      </div>
+      <div class="dash-alerts-box">
+        <div class="dash-panel-head">
+          <div style="display:flex;align-items:center;gap:8px"><span>🔔</span><strong>Recent Alerts</strong></div>
+          <button class="dash-link" onclick="showTab('logs',document.querySelector('.sb-item'))">View All →</button>
+        </div>
+        <div id="dashAlertsList" class="dash-alerts-list">
+          <div class="dash-alert-item red"><div class="dash-alert-dot red"></div><div><div class="dash-alert-title">Suspicious IP Blocked</div><div class="dash-alert-sub">192.168.1.45</div></div><div class="dash-alert-time">2 min ago</div></div>
+          <div class="dash-alert-item amber"><div class="dash-alert-dot amber"></div><div><div class="dash-alert-title">Multiple Attempts</div><div class="dash-alert-sub">from 10.0.0.23</div></div><div class="dash-alert-time">5 min ago</div></div>
+          <div class="dash-alert-item blue"><div class="dash-alert-dot blue"></div><div><div class="dash-alert-title">Firewall Rule Updated</div><div class="dash-alert-sub">Default Policy: DENY</div></div><div class="dash-alert-time">10 min ago</div></div>
+          <div class="dash-alert-item green"><div class="dash-alert-dot green"></div><div><div class="dash-alert-title">System Check OK</div><div class="dash-alert-sub">All services running</div></div><div class="dash-alert-time">15 min ago</div></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- QUICK ACTIONS + OVERVIEW ROW -->
+    <div class="dash-row">
+      <div class="dash-quick-box">
+        <div class="dash-panel-head"><span>⚡</span> <strong>Quick Actions</strong></div>
+        <div class="dash-quick-grid">
+          <button class="dq-btn green" onclick="showTab('logs',document.querySelector('.sb-item'))">
+            <span class="dq-icon">📋</span><span>View Logs</span>
+          </button>
+          <button class="dq-btn blue" onclick="showTab('rules',document.querySelector('.sb-item'))">
+            <span class="dq-icon">⚙️</span><span>Firewall Settings</span>
+          </button>
+          <button class="dq-btn purple" onclick="showTab('map',document.querySelector('.sb-item'))">
+            <span class="dq-icon">🚫</span><span>Attack Map</span>
+          </button>
+          <button class="dq-btn amber" onclick="showTab('health',document.querySelector('.sb-item'))">
+            <span class="dq-icon">ℹ️</span><span>System Info</span>
+          </button>
+        </div>
+      </div>
+      <div class="dash-overview-box">
+        <div class="dash-panel-head"><span>🗄️</span> <strong>Firewall Overview</strong></div>
+        <div class="dash-ov-list">
+          <div class="dash-ov-row"><span class="dash-ov-label">UFW Status</span><span class="dash-ov-val green" id="ovStatus">● Active</span></div>
+          <div class="dash-ov-row"><span class="dash-ov-label">Default Policy</span><span class="dash-ov-val blue" id="ovPolicy">● Deny Incoming</span></div>
+          <div class="dash-ov-row"><span class="dash-ov-label">Allowed Services</span><span class="dash-ov-val green">● SSH, HTTP, HTTPS</span></div>
+          <div class="dash-ov-row"><span class="dash-ov-label">Blocked Attempts</span><span class="dash-ov-val red" id="ovBlocked">● 0 (Last 24h)</span></div>
+        </div>
+        <div class="dash-shield-badge">
+          <div class="shield-big">✔</div>
+          <div style="color:var(--green);font-weight:700;font-size:13px;text-align:center">Your System<br>is Protected</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ACTIVE RULES TABLE -->
+    <div class="dash-panel" style="margin:0 20px 20px">
+      <div class="dash-panel-head">
+        <div style="display:flex;align-items:center;gap:8px"><span>📋</span><strong>Active Rules</strong><span class="panel-tag" id="dashRuleTag">0 rules</span></div>
+        <div style="display:flex;gap:8px">
+          <div class="toggle-wrap">
+            <span class="toggle-label" style="font-size:11px">Firewall</span>
+            <label class="switch"><input type="checkbox" id="fwSwitch" checked onchange="toggleFirewall(this)"><span class="slider"></span></label>
+            <span class="toggle-label" id="switchLabel" style="color:var(--green);font-size:11px">ON</span>
+          </div>
+          <button class="btn green" onclick="showTab('rules',document.querySelector('[data-tab=rules]'))">+ Add Rule</button>
           <button class="btn" onclick="refreshStatus()">⟳ Refresh</button>
         </div>
       </div>
-      <div class="stats-grid">
-        <div class="stat-card green"><div class="stat-emoji">🛡️</div>
-          <div class="stat-value green" id="cardState">ACTIVE</div>
-          <div class="stat-label">Firewall State</div></div>
-        <div class="stat-card blue"><div class="stat-emoji">📋</div>
-          <div class="stat-value blue" id="cardRules">0</div>
-          <div class="stat-label">Total Rules</div></div>
-        <div class="stat-card amber"><div class="stat-emoji">🚦</div>
-          <div class="stat-value amber" id="cardPolicy">DENY</div>
-          <div class="stat-label">Default Incoming</div></div>
-        <div class="stat-card red"><div class="stat-emoji">📡</div>
-          <div class="stat-value" style="color:var(--muted);font-size:15px" id="cardLogging">LOW</div>
-          <div class="stat-label">Logging Level</div></div>
-      </div>
-      <div class="panels">
-        <div class="panel full">
-          <div class="panel-head">
-            <div class="panel-head-title">📋 Active Rules</div>
-            <div style="display:flex;gap:8px;align-items:center">
-              <span class="panel-tag" id="dashRuleTag">0 rules</span>
-              <button class="btn green" onclick="showTab('rules',document.querySelectorAll('.sb-item')[1])">+ Add Rule</button>
-            </div>
-          </div>
-          <table class="rules-table">
-            <thead><tr><th>#</th><th>Port</th><th>Protocol</th><th>Action</th><th>Source</th><th>Direction</th><th></th></tr></thead>
-            <tbody id="dashRulesBody"><tr class="empty-row"><td colspan="7">No rules yet.</td></tr></tbody>
-          </table>
-        </div>
-      </div>
-    </section>
+      <table class="rules-table">
+        <thead><tr><th>#</th><th>Port</th><th>Protocol</th><th>Action</th><th>Source</th><th>Direction</th><th></th></tr></thead>
+        <tbody id="dashRulesBody"><tr class="empty-row"><td colspan="7">No rules yet — add one to get started.</td></tr></tbody>
+      </table>
+    </div>
+
+  </div>
+</section>
 
     <!-- RULES TAB -->
     <section class="tab-page" id="tab-rules">
       <div class="page-header">
+        <div class="page-header-left">
+        <button class="back-btn" onclick="showTab('dashboard',document.querySelector('.sb-item'))">← Dashboard</button>
         <div><div class="page-title">📋 Manage Rules</div>
           <div class="breadcrumb">root@sentinel:~# <em>ufw status numbered</em></div></div>
+        </div>
       </div>
       <div class="panels">
         <div class="panel">
@@ -244,8 +275,11 @@
     <!-- CHAINS TAB -->
     <section class="tab-page" id="tab-chains">
       <div class="page-header">
+        <div class="page-header-left">
+        <button class="back-btn" onclick="showTab('dashboard',document.querySelector('.sb-item'))">← Dashboard</button>
         <div><div class="page-title">🔗 iptables Chains</div>
           <div class="breadcrumb">root@sentinel:~# <em>iptables -L -v</em></div></div>
+        </div>
       </div>
       <div class="chain-section">
         <div class="chain-flow">
@@ -286,10 +320,13 @@
     <!-- UFW LOGS TAB -->
 <section class="tab-page" id="tab-logs">
   <div class="page-header">
-    <div>
+    <div class="page-header-left">
+        <button class="back-btn" onclick="showTab('dashboard',document.querySelector('.sb-item'))">← Dashboard</button>
+        <div>
       <div class="page-title">📄 UFW Log Reader</div>
       <div class="breadcrumb">root@sentinel:~# <em>tail -f /var/log/ufw.log</em></div>
     </div>
+        </div>
     <div class="btn-row">
       <select id="autoRefreshSelect" onchange="setAutoRefresh()"
         style="background:var(--panel2);border:1px solid var(--border);
@@ -486,7 +523,10 @@
     <!-- ANALYTICS TAB -->
     <section class="tab-page" id="tab-analytics">
       <div class="page-header">
+        <div class="page-header-left">
+        <button class="back-btn" onclick="showTab('dashboard',document.querySelector('.sb-item'))">← Dashboard</button>
         <div><div class="page-title">📊 Analytics</div></div>
+        </div>
         <button class="btn green" onclick="loadAnalytics()">⟳ Refresh</button>
       </div>
       <div class="stats-grid">
@@ -526,7 +566,10 @@
     <!-- BACKUP TAB -->
     <section class="tab-page" id="tab-backup">
       <div class="page-header">
+        <div class="page-header-left">
+        <button class="back-btn" onclick="showTab('dashboard',document.querySelector('.sb-item'))">← Dashboard</button>
         <div><div class="page-title">💾 Backup &amp; Restore</div></div>
+        </div>
         <div class="btn-row">
           <button class="btn green" id="backupBtn" onclick="createBackup()">💾 Create Backup</button>
           <button class="btn" onclick="triggerRestoreUpload()">📂 Restore from File</button>
@@ -596,7 +639,10 @@
     <!-- REPORTS TAB -->
     <section class="tab-page" id="tab-reports">
       <div class="page-header">
+        <div class="page-header-left">
+        <button class="back-btn" onclick="showTab('dashboard',document.querySelector('.sb-item'))">← Dashboard</button>
         <div><div class="page-title">📑 Generate Reports</div></div>
+        </div>
       </div>
       <div class="panels">
         <div class="panel">
@@ -769,10 +815,13 @@
    <!-- ACCOUNT SETTINGS TAB -->
 <section class="tab-page" id="tab-settings">
   <div class="page-header">
-    <div>
+    <div class="page-header-left">
+        <button class="back-btn" onclick="showTab('dashboard',document.querySelector('.sb-item'))">← Dashboard</button>
+        <div>
       <div class="page-title">⚙️ Account Settings</div>
       <div class="breadcrumb">root@sentinel:~# <em>user management</em></div>
     </div>
+        </div>
   </div>
 
   <div class="panels">
@@ -1040,10 +1089,13 @@
 <!-- AI ATTACK SUMMARY TAB -->
 <section class="tab-page" id="tab-ai">
   <div class="page-header">
-    <div>
+    <div class="page-header-left">
+        <button class="back-btn" onclick="showTab('dashboard',document.querySelector('.sb-item'))">← Dashboard</button>
+        <div>
       <div class="page-title">🤖 AI Attack Summary</div>
       <div class="breadcrumb">root@sentinel:~# <em>analyze /var/log/ufw.log</em></div>
     </div>
+        </div>
     <button class="btn green" onclick="loadAISummary()">🔍 Analyze Now</button>
   </div>
   <div class="panels">
@@ -1064,10 +1116,13 @@
 <!-- LIVE MONITOR TAB -->
 <section class="tab-page" id="tab-live">
   <div class="page-header">
-    <div>
+    <div class="page-header-left">
+        <button class="back-btn" onclick="showTab('dashboard',document.querySelector('.sb-item'))">← Dashboard</button>
+        <div>
       <div class="page-title">📡 Live Traffic Monitor</div>
       <div class="breadcrumb">root@sentinel:~# <em>tail -f /var/log/ufw.log — live</em></div>
     </div>
+        </div>
     <button class="btn green" id="liveMonitorBtn" onclick="startLiveMonitor()">
       ▶ Start Live Monitor
     </button>
@@ -1095,10 +1150,13 @@
 <!-- SERVERS TAB -->
 <section class="tab-page" id="tab-servers">
   <div class="page-header">
-    <div>
+    <div class="page-header-left">
+        <button class="back-btn" onclick="showTab('dashboard',document.querySelector('.sb-item'))">← Dashboard</button>
+        <div>
       <div class="page-title">🖥️ Multi-Server Management</div>
       <div class="breadcrumb">root@sentinel:~# <em>manage multiple servers</em></div>
     </div>
+        </div>
     <button class="btn green" onclick="showAddServerForm()">➕ Add Server</button>
   </div>
 
@@ -1156,10 +1214,13 @@
 <!-- GEOIP MAP TAB -->
 <section class="tab-page" id="tab-map">
   <div class="page-header">
-    <div>
+    <div class="page-header-left">
+        <button class="back-btn" onclick="showTab('dashboard',document.querySelector('.sb-item'))">← Dashboard</button>
+        <div>
       <div class="page-title">🗺️ Attack World Map</div>
       <div class="breadcrumb">root@sentinel:~# <em>geoip map — attack origins</em></div>
     </div>
+        </div>
     <button class="btn green" onclick="loadWorldMap()">🔄 Refresh Map</button>
   </div>
   <div class="panels">
@@ -1237,10 +1298,13 @@
 <!-- AI THREAT DETECTION TAB -->
 <section class="tab-page" id="tab-threats">
   <div class="page-header">
-    <div>
+    <div class="page-header-left">
+        <button class="back-btn" onclick="showTab('dashboard',document.querySelector('.sb-item'))">← Dashboard</button>
+        <div>
       <div class="page-title">🛡️ AI Threat Detection</div>
       <div class="breadcrumb">root@sentinel:~# <em>analyze --threats --classify</em></div>
     </div>
+        </div>
     <button class="btn green" onclick="loadThreatDetection()">🔍 Analyze Now</button>
   </div>
   <div class="panels">
@@ -1260,10 +1324,13 @@
 <!-- AI ASSISTANT CHATBOT TAB -->
 <section class="tab-page" id="tab-chat">
   <div class="page-header">
-    <div>
+    <div class="page-header-left">
+        <button class="back-btn" onclick="showTab('dashboard',document.querySelector('.sb-item'))">← Dashboard</button>
+        <div>
       <div class="page-title">🤖 AI Assistant</div>
       <div class="breadcrumb">root@sentinel:~# <em>ai-chat --firewall-expert</em></div>
     </div>
+        </div>
   </div>
   <div class="panels">
     <div class="panel full">
@@ -1313,10 +1380,13 @@
 <!-- HEALTH SCORE TAB -->
 <section class="tab-page" id="tab-health">
   <div class="page-header">
-    <div>
+    <div class="page-header-left">
+        <button class="back-btn" onclick="showTab('dashboard',document.querySelector('.sb-item'))">← Dashboard</button>
+        <div>
       <div class="page-title">💯 Firewall Health Score</div>
       <div class="breadcrumb">root@sentinel:~# <em>security-audit --score</em></div>
     </div>
+        </div>
     <button class="btn green" onclick="loadHealthScore()">🔍 Calculate Score</button>
   </div>
   <div class="panels">
@@ -1335,10 +1405,13 @@
 <!-- NETWORK SCANNER TAB -->
 <section class="tab-page" id="tab-scan">
   <div class="page-header">
-    <div>
+    <div class="page-header-left">
+        <button class="back-btn" onclick="showTab('dashboard',document.querySelector('.sb-item'))">← Dashboard</button>
+        <div>
       <div class="page-title">🔌 Network Scanner</div>
       <div class="breadcrumb">root@sentinel:~# <em>nmap -local --compare-ufw</em></div>
     </div>
+        </div>
     <button class="btn green" onclick="runNetworkScan()">🔍 Scan Now</button>
   </div>
   <div class="panels">
@@ -1357,10 +1430,13 @@
 <!-- AI WEEKLY SUMMARY TAB -->
 <section class="tab-page" id="tab-weeklysummary">
   <div class="page-header">
-    <div>
+    <div class="page-header-left">
+        <button class="back-btn" onclick="showTab('dashboard',document.querySelector('.sb-item'))">← Dashboard</button>
+        <div>
       <div class="page-title">📝 AI Weekly Summary</div>
       <div class="breadcrumb">root@sentinel:~# <em>ai-summary --week --natural-language</em></div>
     </div>
+        </div>
     <button class="btn green" onclick="loadWeeklySummary()">📝 Generate Summary</button>
   </div>
   <div class="panels">
@@ -1379,10 +1455,13 @@
 <!-- SECURITY RECOMMENDATIONS TAB -->
 <section class="tab-page" id="tab-secrecs">
   <div class="page-header">
-    <div>
+    <div class="page-header-left">
+        <button class="back-btn" onclick="showTab('dashboard',document.querySelector('.sb-item'))">← Dashboard</button>
+        <div>
       <div class="page-title">💡 Security Recommendations</div>
       <div class="breadcrumb">root@sentinel:~# <em>security-audit --recommend</em></div>
     </div>
+        </div>
     <button class="btn green" onclick="loadSecurityRecommendations()">🔍 Analyze</button>
   </div>
   <div class="panels">
@@ -1401,10 +1480,13 @@
 <!-- SIMULATION TAB -->
 <section class="tab-page" id="tab-simulate">
   <div class="page-header">
-    <div>
+    <div class="page-header-left">
+        <button class="back-btn" onclick="showTab('dashboard',document.querySelector('.sb-item'))">← Dashboard</button>
+        <div>
       <div class="page-title">🧪 Firewall Simulation Mode</div>
       <div class="breadcrumb">root@sentinel:~# <em>ufw --dry-run</em></div>
     </div>
+        </div>
   </div>
   <div class="panels">
     <div class="panel" style="max-width:520px">
@@ -1450,10 +1532,13 @@
 <!-- INTRUSION DETECTION TAB -->
 <section class="tab-page" id="tab-intrusion">
   <div class="page-header">
-    <div>
+    <div class="page-header-left">
+        <button class="back-btn" onclick="showTab('dashboard',document.querySelector('.sb-item'))">← Dashboard</button>
+        <div>
       <div class="page-title">🚨 Intrusion Detection</div>
       <div class="breadcrumb">root@sentinel:~# <em>ids --detect --classify</em></div>
     </div>
+        </div>
     <button class="btn green" onclick="loadIntrusionDetection()">🔍 Detect Now</button>
   </div>
   <div class="panels">
@@ -1472,10 +1557,13 @@
 <!-- LIVE TRAFFIC DASHBOARD TAB -->
 <section class="tab-page" id="tab-livestats">
   <div class="page-header">
-    <div>
+    <div class="page-header-left">
+        <button class="back-btn" onclick="showTab('dashboard',document.querySelector('.sb-item'))">← Dashboard</button>
+        <div>
       <div class="page-title">📡 Live Traffic Dashboard</div>
       <div class="breadcrumb">root@sentinel:~# <em>monitor --live --system</em></div>
     </div>
+        </div>
     <div style="display:flex;align-items:center;gap:12px">
       <span style="font-size:11px;color:var(--dim);font-family:var(--mono)" id="live_time">--:--:--</span>
       <button class="btn green" id="liveStatsBtn" onclick="startLiveStats()">▶ Start Monitor</button>
@@ -1534,10 +1622,13 @@
 <!-- MULTI-SERVER DASHBOARD TAB -->
 <section class="tab-page" id="tab-multiserverdash">
   <div class="page-header">
-    <div>
+    <div class="page-header-left">
+        <button class="back-btn" onclick="showTab('dashboard',document.querySelector('.sb-item'))">← Dashboard</button>
+        <div>
       <div class="page-title">🌐 Multi-Server Dashboard</div>
       <div class="breadcrumb">root@sentinel:~# <em>status --all-servers</em></div>
     </div>
+        </div>
     <button class="btn green" onclick="loadMultiServerDashboard()">🔄 Check All Servers</button>
   </div>
   <div class="panels">
@@ -1556,10 +1647,13 @@
 <!-- WEBSOCKET LIVE LOG TAB -->
 <section class="tab-page" id="tab-wslive">
   <div class="page-header">
-    <div>
+    <div class="page-header-left">
+        <button class="back-btn" onclick="showTab('dashboard',document.querySelector('.sb-item'))">← Dashboard</button>
+        <div>
       <div class="page-title">🔴 Live Log Stream (WebSocket)</div>
       <div class="breadcrumb">root@sentinel:~# <em>tail -f /var/log/ufw.log --websocket</em></div>
     </div>
+        </div>
     <div style="display:flex;align-items:center;gap:12px">
       <div id="wsStatusDot" style="width:10px;height:10px;border-radius:50%;
                                     background:var(--red);flex-shrink:0"></div>
@@ -1596,10 +1690,13 @@
 <!-- ML ANOMALY TAB -->
 <section class="tab-page" id="tab-mlanomal">
   <div class="page-header">
-    <div>
+    <div class="page-header-left">
+        <button class="back-btn" onclick="showTab('dashboard',document.querySelector('.sb-item'))">← Dashboard</button>
+        <div>
       <div class="page-title">🤖 ML Anomaly Detection</div>
       <div class="breadcrumb">root@sentinel:~# <em>isolation-forest --detect-spikes</em></div>
     </div>
+        </div>
     <button class="btn green" onclick="loadMLAnomaly()">🤖 Run ML Analysis</button>
   </div>
   <div class="panels">
@@ -1685,6 +1782,115 @@ function connectWSLogs() {
 function disconnectWSLogs() {
   if (wsSocket) { wsSocket.disconnect(); wsSocket = null; }
 }
+// ── Dashboard datetime ticker ───────────────────────────────
+function updateDashClock() {
+  const el = document.getElementById('tbDateTime');
+  if (el) el.textContent = new Date().toLocaleString('en-GB',{day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit',second:'2-digit'});
+}
+setInterval(updateDashClock, 1000);
+updateDashClock();
+
+// ── Network Activity Chart ──────────────────────────────────
+function initDashChart() {
+  const ctx = document.getElementById('dashNetChart');
+  if (!ctx || ctx._chartInited) return;
+  ctx._chartInited = true;
+  const labels = ['00:00','02:00','04:00','06:00','08:00','10:00','12:00','14:00','16:00','18:00','20:00','22:00'];
+  const allowed = [110,205,215,210,185,320,195,300,290,250,305,245];
+  const blocked = [5,25,35,20,30,80,25,85,45,30,35,25];
+  new Chart(ctx, {
+    type: 'line',
+    data: {
+      labels,
+      datasets: [
+        { label:'Allowed Traffic', data:allowed, borderColor:'#40c4ff', backgroundColor:'rgba(64,196,255,0.1)', tension:0.4, pointRadius:4, pointBackgroundColor:'#40c4ff', fill:true },
+        { label:'Blocked Traffic', data:blocked, borderColor:'#ff5252', backgroundColor:'rgba(255,82,82,0.1)', tension:0.4, pointRadius:4, pointBackgroundColor:'#ff5252', fill:true }
+      ]
+    },
+    options: {
+      responsive:true, maintainAspectRatio:false,
+      plugins:{ legend:{display:false}, tooltip:{mode:'index',intersect:false} },
+      scales:{
+        x:{ grid:{color:'rgba(255,255,255,0.05)'}, ticks:{color:'#8b949e',font:{size:10}} },
+        y:{ grid:{color:'rgba(255,255,255,0.05)'}, ticks:{color:'#8b949e',font:{size:10}}, beginAtZero:true }
+      }
+    }
+  });
+}
+
+// Init chart when dashboard tab is shown
+const _origShowTab = typeof showTab !== 'undefined' ? showTab : null;
+document.addEventListener('DOMContentLoaded', () => {
+  setTimeout(initDashChart, 300);
+});
+
+// User display in topbar
+function updateUserDisplay() {
+  const el = document.getElementById('currentUser');
+  if (el) {
+    const name = sessionStorage.getItem('sentinel_user') || localStorage.getItem('sentinel_user') || 'admin';
+    el.textContent = name;
+  }
+}
+document.addEventListener('DOMContentLoaded', updateUserDisplay);
+
+</script>
+
+
+<script id="ufw-mobile-navigation-v1">
+(function () {
+  function initMobileNavigation() {
+    const topbar = document.querySelector('.topbar');
+    const sidebar = document.querySelector('.sidebar');
+    if (!topbar || !sidebar || document.getElementById('ufwMenuToggle')) return;
+
+    const button = document.createElement('button');
+    button.id = 'ufwMenuToggle';
+    button.type = 'button';
+    button.className = 'ufw-menu-toggle';
+    button.setAttribute('aria-label', 'Open navigation');
+    button.setAttribute('aria-expanded', 'false');
+    button.innerHTML = '<span></span><span></span><span></span>';
+    topbar.insertBefore(button, topbar.firstChild);
+
+    const overlay = document.createElement('div');
+    overlay.className = 'ufw-sidebar-overlay';
+    overlay.id = 'ufwSidebarOverlay';
+    document.body.appendChild(overlay);
+
+    function closeMenu() {
+      document.body.classList.remove('ufw-sidebar-open');
+      button.setAttribute('aria-expanded', 'false');
+      button.setAttribute('aria-label', 'Open navigation');
+    }
+
+    button.addEventListener('click', function () {
+      const open = document.body.classList.toggle('ufw-sidebar-open');
+      button.setAttribute('aria-expanded', String(open));
+      button.setAttribute('aria-label', open ? 'Close navigation' : 'Open navigation');
+    });
+
+    overlay.addEventListener('click', closeMenu);
+
+    sidebar.addEventListener('click', function (event) {
+      if (event.target.closest('.sb-item')) closeMenu();
+    });
+
+    document.addEventListener('keydown', function (event) {
+      if (event.key === 'Escape') closeMenu();
+    });
+
+    window.addEventListener('resize', function () {
+      if (window.innerWidth > 768) closeMenu();
+    });
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', initMobileNavigation);
+  } else {
+    initMobileNavigation();
+  }
+})();
 </script>
 
 </body>

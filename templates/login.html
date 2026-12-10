@@ -114,7 +114,7 @@ async function doLogin(){
     const data = await res.json();
     if(data.success){
       localStorage.setItem('csrf_token', data.csrf_token||'');
-      window.location.href='/';
+      window.location.href='/dashboard';
     } else {
       errBox.textContent=data.message||'Invalid credentials.';
       errBox.classList.add('show');
